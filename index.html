@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f36b21"><meta name="description" content="Sua biblioteca pessoal de histórias.">
+  <link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css">
+  <title>História contada</title>
+</head>
+<body>
+<header class="topbar">
+  <button class="brand" id="homeBtn" aria-label="Início"><span class="brand-mark">h</span><span>História <b>contada</b></span></button>
+  <div class="top-actions"><button id="themeBtn" class="icon-btn" title="Alternar tema">☾</button><button id="backupBtn" class="icon-btn" title="Backup">⇧</button></div>
+</header>
+<div class="layout">
+  <aside class="sidebar">
+    <button class="nav active" data-view="home">⌂ <span>Início</span></button>
+    <button class="nav" data-view="library">▤ <span>Minha biblioteca</span></button>
+    <button class="nav" data-view="shelves">▦ <span>Minhas estantes</span></button>
+    <button class="nav" data-view="add">＋ <span>Adicionar história</span></button>
+    <div class="side-note">Um lugar só seu para ler.</div>
+  </aside>
+  <main>
+    <section class="hero" id="hero">
+      <div><p class="eyebrow">SEU PRÓXIMO CAPÍTULO COMEÇA AQUI</p><h1>Histórias para<br><em>chamar de suas.</em></h1><p>Uma biblioteca pessoal, sem anúncios e feita para acompanhar sua leitura.</p><button class="primary" id="heroAdd">＋ Adicionar história</button></div>
+      <div class="hero-art" aria-hidden="true"><div class="book book-back"></div><div class="book book-front"><span>HC</span></div><span class="spark">✦</span></div>
+    </section>
+    <section id="searchArea" class="search-row"><label class="searchbox">⌕ <input id="searchInput" placeholder="Buscar por título, autor ou gênero..." autocomplete="off"></label><select id="genreFilter"><option value="">Todos os gêneros</option></select></section>
+    <section id="content"><div class="section-heading"><div><p class="eyebrow">BIBLIOTECA</p><h2>Continue lendo</h2></div></div><div id="continueGrid" class="book-grid"></div><div class="section-heading"><div><p class="eyebrow">DESCOBRIR</p><h2>Suas histórias</h2></div></div><div id="storyGrid" class="book-grid"></div></section>
+    <section id="reader" class="hidden"></section>
+    <section id="editor" class="hidden"></section>
+    <section id="shelfView" class="hidden"></section>
+  </main>
+</div>
+<div id="toast" role="status" class="toast"></div>
+<input type="file" id="backupFile" accept="application/json" hidden>
+<script src="app.js"></script>
+</body></html>
