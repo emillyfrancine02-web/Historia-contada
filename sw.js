@@ -1,4 +1,4 @@
-const CACHE = 'historia-contada-v2';
+const CACHE = 'historia-contada-v3';
 
 const ASSETS = [
   './',
