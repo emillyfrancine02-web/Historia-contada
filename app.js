@@ -40,3 +40,582 @@ $('searchInput').oninput=render;$('genreFilter').onchange=render;
 if(localStorage.getItem('hc-dark')==='1')document.body.classList.add('dark');
 openDB().then(refresh).catch(()=>toast('Seu navegador não conseguiu abrir o armazenamento local.'));
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+
+/* ==========================================
+   HISTÓRIA CONTADA — SISTEMA DE CONTAS
+   Primeira versão: cadastro e login local
+========================================== */
+
+const HC_USERS = 'hc-users';
+const HC_SESSION = 'hc-session';
+
+let hcCurrentUser = JSON.parse(localStorage.getItem(HC_SESSION) || 'null');
+let hcAuthMode = 'welcome';
+
+function hcGetUsers() {
+    try {
+        return JSON.parse(localStorage.getItem(HC_USERS) || '[]');
+    } catch {
+        return [];
+    }
+}
+
+function hcSaveUsers(users) {
+    localStorage.setItem(HC_USERS, JSON.stringify(users));
+}
+
+function hcHashPassword(password) {
+    if (!crypto.subtle) {
+        throw new Error('A autenticação exige HTTPS ou localhost.');
+    }
+
+    return crypto.subtle.digest(
+        'SHA-256',
+        new TextEncoder().encode(password)
+    ).then(hash =>
+        Array.from(new Uint8Array(hash))
+            .map(b => b.toString(16).padStart(2, '0'))
+            .join('')
+    );
+}
+
+function hcAuthStyles() {
+    if ($('hcAuthStyles')) return;
+
+    const style = document.createElement('style');
+    style.id = 'hcAuthStyles';
+
+    style.textContent = `
+    .hc-auth-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 99999;
+        background: rgba(0,0,0,.62);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 18px;
+        overflow-y: auto;
+        font-family: Arial, sans-serif;
+    }
+
+    .hc-auth-modal {
+        background: #fff;
+        color: #252525;
+        width: 100%;
+        max-width: 760px;
+        min-height: 420px;
+        border-radius: 12px;
+        overflow: hidden;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        position: relative;
+        box-shadow: 0 15px 60px rgba(0,0,0,.25);
+    }
+
+    .hc-auth-left {
+        padding: 35px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+
+    .hc-auth-right {
+        background: #fff0dc;
+        padding: 30px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        text-align: center;
+    }
+
+    .hc-auth-right .hc-illustration {
+        font-size: 90px;
+        margin-bottom: 15px;
+    }
+
+    .hc-auth-modal h2 {
+        font-size: 24px;
+        line-height: 1.3;
+        margin: 0 0 22px;
+    }
+
+    .hc-auth-modal p {
+        line-height: 1.5;
+        color: #666;
+    }
+
+    .hc-auth-close {
+        position: absolute;
+        right: 15px;
+        top: 12px;
+        border: none;
+        background: transparent;
+        font-size: 25px;
+        cursor: pointer;
+        z-index: 2;
+    }
+
+    .hc-auth-button {
+        width: 100%;
+        min-height: 43px;
+        margin: 6px 0;
+        border: 1px solid #333;
+        border-radius: 24px;
+        background: white;
+        color: #222;
+        cursor: pointer;
+        font-weight: bold;
+        font-size: 14px;
+    }
+
+    .hc-auth-button.primary {
+        background: #ff7043;
+        border-color: #ff7043;
+        color: white;
+    }
+
+    .hc-auth-button:hover {
+        opacity: .85;
+    }
+
+    .hc-auth-field {
+        width: 100%;
+        box-sizing: border-box;
+        height: 48px;
+        padding: 12px;
+        border: 1px solid #ccc;
+        border-radius: 5px;
+        margin: 7px 0 16px;
+        font-size: 15px;
+        background: white;
+        color: #222;
+    }
+
+    .hc-auth-label {
+        font-weight: bold;
+        display: block;
+        margin-top: 10px;
+    }
+
+    .hc-auth-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 8px;
+    }
+
+    .hc-auth-link {
+        color: #e65e3d;
+        cursor: pointer;
+        text-decoration: underline;
+        background: none;
+        border: none;
+        margin-top: 12px;
+    }
+
+    .hc-auth-error {
+        color: #c62828;
+        font-size: 13px;
+        min-height: 20px;
+        margin: 4px 0;
+    }
+
+    .hc-auth-form {
+        max-height: 75vh;
+        overflow-y: auto;
+        padding-right: 8px;
+    }
+
+    .hc-account-button {
+        position: fixed;
+        right: 18px;
+        bottom: 18px;
+        z-index: 1000;
+        border: none;
+        border-radius: 30px;
+        padding: 12px 18px;
+        background: #ff7043;
+        color: white;
+        cursor: pointer;
+        font-weight: bold;
+        box-shadow: 0 3px 12px #0002;
+    }
+
+    @media(max-width:600px) {
+        .hc-auth-modal {
+            grid-template-columns: 1fr;
+            max-width: 430px;
+        }
+
+        .hc-auth-right {
+            display: none;
+        }
+
+        .hc-auth-left {
+            padding: 28px 22px;
+        }
+    }
+
+    body.dark .hc-auth-modal {
+        background: #252525;
+        color: #fff;
+    }
+
+    body.dark .hc-auth-field {
+        background: #333;
+        color: white;
+        border-color: #555;
+    }
+
+    body.dark .hc-auth-button:not(.primary) {
+        background: #333;
+        color: white;
+        border-color: #777;
+    }
+    `;
+
+    document.head.appendChild(style);
+}
+
+function hcCreateAuthModal() {
+    hcAuthStyles();
+
+    if ($('hcAuthOverlay')) return;
+
+    const overlay = document.createElement('div');
+    overlay.id = 'hcAuthOverlay';
+    overlay.className = 'hc-auth-overlay';
+    overlay.style.display = 'none';
+
+    overlay.innerHTML = `
+    <div class="hc-auth-modal">
+        <button class="hc-auth-close" id="hcAuthClose">×</button>
+        <div class="hc-auth-left" id="hcAuthContent"></div>
+
+        <div class="hc-auth-right">
+            <div class="hc-illustration">📖✨</div>
+            <h2>Histórias que merecem ser contadas.</h2>
+            <p>
+                Descubra novos mundos, acompanhe suas leituras
+                e construa sua própria biblioteca.
+            </p>
+            <p>♡ Sua próxima história começa aqui.</p>
+        </div>
+    </div>`;
+
+    document.body.appendChild(overlay);
+
+    $('hcAuthClose').onclick = hcCloseAuth;
+    hcRenderAuth();
+}
+
+function hcOpenAuth(mode = 'welcome') {
+    hcCreateAuthModal();
+    hcAuthMode = mode;
+    hcRenderAuth();
+    $('hcAuthOverlay').style.display = 'flex';
+}
+
+function hcCloseAuth() {
+    $('hcAuthOverlay').style.display = 'none';
+}
+
+function hcRenderAuth() {
+    const content = $('hcAuthContent');
+
+    if (hcAuthMode === 'welcome') {
+        content.innerHTML = `
+            <h2>Crie sua conta para ter uma experiência completa no História Contada</h2>
+            <p>Leia, descubra e organize suas histórias favoritas.</p>
+
+            <button class="hc-auth-button primary" id="hcGoRegister">
+                Criar conta com e-mail
+            </button>
+
+            <button class="hc-auth-button" id="hcGoLogin">
+                Já tenho uma conta
+            </button>
+
+            <button class="hc-auth-button" id="hcContinue">
+                Continuar sem conta
+            </button>
+
+            <p style="font-size:12px">
+                Ao continuar, você poderá acessar sua biblioteca local.
+            </p>
+        `;
+
+        $('hcGoRegister').onclick = () => {
+            hcAuthMode = 'register';
+            hcRenderAuth();
+        };
+
+        $('hcGoLogin').onclick = () => {
+            hcAuthMode = 'login';
+            hcRenderAuth();
+        };
+
+        $('hcContinue').onclick = hcCloseAuth;
+    }
+
+    if (hcAuthMode === 'register') {
+        content.innerHTML = `
+            <button class="hc-auth-link" id="hcBack">← Voltar às opções</button>
+            <h2>Criar sua conta</h2>
+
+            <form id="hcRegisterForm" class="hc-auth-form">
+
+                <label class="hc-auth-label">E-mail</label>
+                <input class="hc-auth-field" type="email"
+                    name="email" placeholder="Insira o E-mail" required>
+
+                <label class="hc-auth-label">Nome de usuário</label>
+                <input class="hc-auth-field" type="text"
+                    name="username" placeholder="Insira o nome de usuário"
+                    minlength="3" maxlength="24" required>
+
+                <label class="hc-auth-label">Aniversário</label>
+                <div class="hc-auth-row">
+                    <select class="hc-auth-field" name="month" required>
+                        <option value="">Mês</option>
+                        ${Array.from({length:12},(_,i)=>
+                            `<option value="${i+1}">${i+1}</option>`
+                        ).join('')}
+                    </select>
+
+                    <select class="hc-auth-field" name="day" required>
+                        <option value="">Dia</option>
+                        ${Array.from({length:31},(_,i)=>
+                            `<option value="${i+1}">${i+1}</option>`
+                        ).join('')}
+                    </select>
+
+                    <select class="hc-auth-field" name="year" required>
+                        <option value="">Ano</option>
+                        ${Array.from({length:100},(_,i)=>{
+                            const y = new Date().getFullYear()-i;
+                            return `<option value="${y}">${y}</option>`;
+                        }).join('')}
+                    </select>
+                </div>
+
+                <label class="hc-auth-label">Senha</label>
+                <input class="hc-auth-field" type="password"
+                    name="password" placeholder="Crie uma senha"
+                    minlength="8" required>
+
+                <label class="hc-auth-label">Confirmar senha</label>
+                <input class="hc-auth-field" type="password"
+                    name="confirm" placeholder="Digite novamente"
+                    minlength="8" required>
+
+                <div class="hc-auth-error" id="hcRegisterError"></div>
+
+                <button class="hc-auth-button primary" type="submit">
+                    Criar minha conta
+                </button>
+            </form>
+        `;
+
+        $('hcBack').onclick = () => {
+            hcAuthMode = 'welcome';
+            hcRenderAuth();
+        };
+
+        $('hcRegisterForm').onsubmit = hcRegister;
+    }
+
+    if (hcAuthMode === 'login') {
+        content.innerHTML = `
+            <button class="hc-auth-link" id="hcBack">← Voltar</button>
+            <h2>Bem-vindo de volta!</h2>
+
+            <form id="hcLoginForm" class="hc-auth-form">
+                <label class="hc-auth-label">E-mail</label>
+                <input class="hc-auth-field" type="email"
+                    name="email" placeholder="Seu e-mail" required>
+
+                <label class="hc-auth-label">Senha</label>
+                <input class="hc-auth-field" type="password"
+                    name="password" placeholder="Sua senha" required>
+
+                <div class="hc-auth-error" id="hcLoginError"></div>
+
+                <button class="hc-auth-button primary" type="submit">
+                    Entrar
+                </button>
+            </form>
+
+            <button class="hc-auth-link" id="hcRegisterLink">
+                Ainda não tem conta? Cadastre-se
+            </button>
+        `;
+
+        $('hcBack').onclick = () => {
+            hcAuthMode = 'welcome';
+            hcRenderAuth();
+        };
+
+        $('hcRegisterLink').onclick = () => {
+            hcAuthMode = 'register';
+            hcRenderAuth();
+        };
+
+        $('hcLoginForm').onsubmit = hcLogin;
+    }
+}
+
+async function hcRegister(e) {
+    e.preventDefault();
+
+    const fd = new FormData(e.target);
+
+    const email = fd.get('email').trim().toLowerCase();
+    const username = fd.get('username').trim();
+    const month = Number(fd.get('month'));
+    const day = Number(fd.get('day'));
+    const year = Number(fd.get('year'));
+    const password = fd.get('password');
+    const confirm = fd.get('confirm');
+
+    const error = $('hcRegisterError');
+    error.textContent = '';
+
+    const users = hcGetUsers();
+
+    if (users.some(u => u.email === email)) {
+        error.textContent = 'Este e-mail já possui uma conta.';
+        return;
+    }
+
+    if (users.some(u => u.username.toLowerCase() === username.toLowerCase())) {
+        error.textContent = 'Este nome de usuário já está em uso.';
+        return;
+    }
+
+    if (password !== confirm) {
+        error.textContent = 'As senhas não correspondem.';
+        return;
+    }
+
+    const birthday = new Date(year, month - 1, day);
+
+    if (
+        birthday.getFullYear() !== year ||
+        birthday.getMonth() !== month - 1 ||
+        birthday.getDate() !== day ||
+        birthday > new Date()
+    ) {
+        error.textContent = 'Informe uma data de nascimento válida.';
+        return;
+    }
+
+    try {
+        const user = {
+            id: uid(),
+            email,
+            username,
+            birthday: `${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`,
+            passwordHash: await hcHashPassword(password),
+            createdAt: Date.now()
+        };
+
+        users.push(user);
+        hcSaveUsers(users);
+
+        hcLoginUser(user);
+
+        toast('Conta criada com sucesso!');
+    } catch (err) {
+        error.textContent = err.message || 'Não foi possível criar a conta.';
+    }
+}
+
+async function hcLogin(e) {
+    e.preventDefault();
+
+    const fd = new FormData(e.target);
+    const email = fd.get('email').trim().toLowerCase();
+    const password = fd.get('password');
+
+    const error = $('hcLoginError');
+
+    try {
+        const hash = await hcHashPassword(password);
+        const user = hcGetUsers().find(
+            u => u.email === email && u.passwordHash === hash
+        );
+
+        if (!user) {
+            error.textContent = 'E-mail ou senha incorretos.';
+            return;
+        }
+
+        hcLoginUser(user);
+        toast('Login realizado com sucesso!');
+    } catch (err) {
+        error.textContent = err.message || 'Não foi possível entrar.';
+    }
+}
+
+function hcLoginUser(user) {
+    hcCurrentUser = {
+        id: user.id,
+        username: user.username,
+        email: user.email
+    };
+
+    localStorage.setItem(HC_SESSION, JSON.stringify(hcCurrentUser));
+
+    hcCloseAuth();
+    hcUpdateAccountButton();
+}
+
+function hcLogout() {
+    if (!confirm('Deseja realmente sair da sua conta?')) return;
+
+    hcCurrentUser = null;
+    localStorage.removeItem(HC_SESSION);
+
+    hcUpdateAccountButton();
+    hcOpenAuth('welcome');
+}
+
+function hcUpdateAccountButton() {
+    let button = $('hcAccountButton');
+
+    if (!button) {
+        button = document.createElement('button');
+        button.id = 'hcAccountButton';
+        button.className = 'hc-account-button';
+        document.body.appendChild(button);
+    }
+
+    if (hcCurrentUser) {
+        button.textContent = '👤 ' + hcCurrentUser.username;
+        button.onclick = () => {
+            if (confirm(
+                'Conta: ' + hcCurrentUser.username +
+                '\\nE-mail: ' + hcCurrentUser.email +
+                '\\n\\nDeseja sair?'
+            )) hcLogout();
+        };
+    } else {
+        button.textContent = '👤 Entrar';
+        button.onclick = () => hcOpenAuth('welcome');
+    }
+}
+
+function hcInitAuth() {
+    hcCreateAuthModal();
+    hcUpdateAccountButton();
+
+    // Mostra a tela inicial de cadastro somente no primeiro acesso.
+    if (!localStorage.getItem('hc-auth-visited')) {
+        localStorage.setItem('hc-auth-visited', '1');
+        hcOpenAuth('welcome');
+    }
+}
+
+// Inicializa depois que o restante do aplicativo foi carregado.
+hcInitAuth();
