@@ -1,7 +1,7 @@
 
 /* ==========================================
-   HISTÓRIA CONTADA — EDITOR AVANÇADO
-   PALETA ROXA / LAVANDA / LILÁS
+   HISTÓRIA CONTADA
+   EDITOR AVANÇADO — ROXO / LAVANDA / LILÁS
 ========================================== */
 
 :root {
@@ -20,15 +20,164 @@
     --hc-error: #c75c75;
 }
 
-/* ÁREA DO GERENCIADOR */
+/* ==========================================
+   BASE DO EDITOR
+========================================== */
 
 .hc-manager {
-    margin-top: 35px;
-    width: 100%;
+    width: min(100%, 1000px);
+    margin: 35px auto 0;
+    padding: 20px 18px 60px;
     color: var(--hc-text);
+    box-sizing: border-box;
+}
+
+.hc-manager *,
+.hc-manager *::before,
+.hc-manager *::after {
+    box-sizing: border-box;
 }
 
 .hc-manager-heading {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.hc-manager-heading h1,
+.hc-manager-heading h2 {
+    margin: 0;
+    color: var(--hc-primary-dark);
+}
+
+.hc-manager-heading p {
+    margin: 7px 0 0;
+    color: var(--hc-muted);
+    font-size: 14px;
+}
+
+.hc-back {
+    padding: 9px 15px;
+    border: 1px solid var(--hc-border);
+    border-radius: 9px;
+    background: var(--hc-card);
+    color: var(--hc-primary-dark);
+    cursor: pointer;
+    font-weight: 600;
+    transition: .2s;
+}
+
+.hc-back:hover {
+    background: var(--hc-lavender);
+}
+
+/* ==========================================
+   FORMULÁRIO DA HISTÓRIA
+========================================== */
+
+.hc-manager-form {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    padding: 22px;
+    margin-bottom: 30px;
+    border: 1px solid var(--hc-border);
+    border-radius: 15px;
+    background: var(--hc-card);
+}
+
+.hc-manager-form label,
+.hc-chapter-content > label {
+    margin-top: 9px;
+    color: var(--hc-primary-dark);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.hc-manager-form input,
+.hc-manager-form textarea,
+.hc-chapter-content input,
+.hc-chapter-content textarea {
+    display: block;
+    width: 100%;
+    padding: 13px;
+    border: 1px solid var(--hc-border);
+    border-radius: 9px;
+    background: var(--hc-background);
+    color: var(--hc-text);
+    font: inherit;
+    outline: none;
+    transition: border .2s, box-shadow .2s;
+}
+
+.hc-manager-form textarea {
+    min-height: 110px;
+    resize: vertical;
+}
+
+.hc-manager-form input:focus,
+.hc-manager-form textarea:focus,
+.hc-chapter-content input:focus,
+.hc-chapter-content textarea:focus {
+    border-color: var(--hc-primary);
+    box-shadow: 0 0 0 3px rgba(128, 82, 184, .12);
+}
+
+/* ==========================================
+   CAPA DA HISTÓRIA
+========================================== */
+
+.hc-cover-editor {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+#hcCoverPreview {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 130px;
+    height: 180px;
+    overflow: hidden;
+    border: 1px solid var(--hc-border);
+    border-radius: 10px;
+    background: var(--hc-lavender);
+}
+
+#hcCoverPreview img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.hc-cover-placeholder {
+    color: var(--hc-muted);
+    font-size: 13px;
+}
+
+.hc-cover-editor button {
+    padding: 9px 13px;
+    border: 1px solid var(--hc-border);
+    border-radius: 8px;
+    background: var(--hc-card);
+    color: var(--hc-primary-dark);
+    cursor: pointer;
+}
+
+/* ==========================================
+   GERENCIAMENTO DE CAPÍTULOS
+========================================== */
+
+.hc-chapter-section {
+    margin-top: 30px;
+}
+
+.hc-chapter-heading {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -37,15 +186,40 @@
     margin-bottom: 20px;
 }
 
-.hc-manager-heading h2 {
+.hc-chapter-heading h2 {
+    margin: 0 0 6px;
     color: var(--hc-primary-dark);
 }
 
-/* ESTATÍSTICAS */
+.hc-chapter-heading p {
+    margin: 0;
+    color: var(--hc-muted);
+    font-size: 14px;
+}
+
+.hc-primary-button {
+    padding: 12px 19px;
+    border: 1px solid var(--hc-primary);
+    border-radius: 10px;
+    background: var(--hc-primary);
+    color: #fff;
+    font-weight: 700;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.hc-primary-button:hover {
+    border-color: var(--hc-primary-dark);
+    background: var(--hc-primary-dark);
+}
+
+/* ==========================================
+   ESTATÍSTICAS
+========================================== */
 
 .hc-manager-stats {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 10px;
     margin: 20px 0;
 }
@@ -54,63 +228,71 @@
     display: flex;
     flex-direction: column;
     gap: 5px;
+    min-width: 0;
     padding: 16px;
+    border: 1px solid var(--hc-border);
     border-radius: 12px;
     background: var(--hc-lavender);
-    border: 1px solid var(--hc-border);
 }
 
 .hc-stat strong {
-    font-size: 23px;
     color: var(--hc-primary-dark);
+    font-size: 23px;
 }
 
 .hc-stat span {
-    font-size: 12px;
     color: var(--hc-muted);
+    font-size: 12px;
 }
 
-/* SALVAMENTO AUTOMÁTICO */
+/* ==========================================
+   SALVAMENTO AUTOMÁTICO
+========================================== */
 
 .hc-save-status {
     display: flex;
     align-items: center;
     gap: 9px;
-    padding: 12px;
+    padding: 12px 14px;
     margin: 15px 0;
-    border-radius: 9px;
-    background: #f2ebfa;
-    color: var(--hc-primary-dark);
     border: 1px solid var(--hc-border);
+    border-radius: 9px;
+    background: var(--hc-lavender);
+    color: var(--hc-primary-dark);
     font-size: 13px;
 }
 
 .hc-save-dot {
+    flex: 0 0 9px;
     width: 9px;
     height: 9px;
     border-radius: 50%;
     background: var(--hc-muted);
 }
 
+.hc-save-status.pending .hc-save-dot,
 .hc-save-status.saving .hc-save-dot {
     background: var(--hc-warning);
-    box-shadow: 0 0 0 4px #c4934222;
+    box-shadow: 0 0 0 4px rgba(196, 147, 66, .13);
 }
 
 .hc-save-status.saved .hc-save-dot {
     background: var(--hc-success);
-    box-shadow: 0 0 0 4px #549b7822;
+    box-shadow: 0 0 0 4px rgba(84, 155, 120, .13);
 }
 
 .hc-save-status.error .hc-save-dot {
     background: var(--hc-error);
+    box-shadow: 0 0 0 4px rgba(199, 92, 117, .13);
 }
 
-/* CARTÕES DOS CAPÍTULOS */
+/* ==========================================
+   CARTÕES DOS CAPÍTULOS
+========================================== */
 
 .hc-chapter-card {
-    padding: 20px;
     margin-bottom: 20px;
+    overflow: hidden;
     border: 1px solid var(--hc-border);
     border-radius: 13px;
     background: var(--hc-card);
@@ -119,130 +301,180 @@
 
 .hc-chapter-top {
     display: flex;
-    align-items: center;
     justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
     gap: 12px;
-    margin-bottom: 20px;
+    padding: 15px 18px;
+    background: var(--hc-lavender);
 }
 
-.hc-chapter-number {
-    font-size: 12px;
-    font-weight: bold;
-    letter-spacing: 1px;
-    color: var(--hc-primary);
-}
-
-.hc-chapter-words {
-    margin-left: 10px;
-    font-size: 12px;
-    color: var(--hc-muted);
-}
-
-/* BOTÕES DE AÇÃO */
-
-.hc-chapter-actions {
+.hc-chapter-top > div:first-child {
     display: flex;
+    flex-direction: column;
     gap: 5px;
 }
 
+.hc-chapter-number {
+    color: var(--hc-primary);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+
+.hc-chapter-words {
+    color: var(--hc-muted);
+    font-size: 12px;
+}
+
+/* ==========================================
+   BOTÕES DE AÇÃO DOS CAPÍTULOS
+========================================== */
+
+.hc-chapter-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
 .hc-chapter-actions button {
-    width: 36px;
-    height: 36px;
+    min-width: 36px;
+    min-height: 34px;
+    padding: 7px 10px;
     border: 1px solid var(--hc-border);
     border-radius: 8px;
-    background: var(--hc-background);
+    background: var(--hc-card);
     color: var(--hc-primary-dark);
     cursor: pointer;
-    font-size: 16px;
+    font-size: 12px;
     transition: .2s;
 }
 
 .hc-chapter-actions button:hover {
-    background: var(--hc-primary);
     border-color: var(--hc-primary);
-    color: white;
+    background: var(--hc-primary);
+    color: #fff;
 }
 
-/* CAMPOS */
+/* ==========================================
+   CONTEÚDO DOS CAPÍTULOS
+========================================== */
 
-.hc-status-label,
-.hc-text-label {
+.hc-chapter-content {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 20px;
+}
+
+.hc-chapter-content input {
+    margin-bottom: 8px;
+}
+
+.hc-chapter-content textarea {
     display: block;
-    margin-top: 18px;
-}
-
-.hc-chapter-card .field,
-.hc-chapter-card select {
-    border: 1px solid var(--hc-border);
-    border-radius: 8px;
-    background: var(--hc-background);
-    color: var(--hc-text);
-}
-
-.hc-chapter-card textarea {
-    display: block;
-    box-sizing: border-box;
     width: 100%;
     min-height: 480px;
-    margin-top: 10px;
+    margin-top: 5px;
     padding: 22px;
     resize: vertical;
     border: 1px solid var(--hc-border);
     border-radius: 10px;
+    background: #fdfbff;
+    color: var(--hc-text);
     font-family: Georgia, serif;
     font-size: 17px;
     line-height: 1.9;
-    background: #fdfbff;
-    color: var(--hc-text);
-    transition: border .2s, box-shadow .2s;
 }
 
-.hc-chapter-card textarea:focus,
-.hc-chapter-card .field:focus {
-    outline: none;
+.hc-chapter-content textarea:focus {
     border-color: var(--hc-primary);
     box-shadow: 0 0 0 3px rgba(128, 82, 184, .12);
 }
 
-/* CONTADORES */
+/* ==========================================
+   CONTADORES E STATUS DOS CAPÍTULOS
+========================================== */
 
-.hc-chapter-footer {
+.hc-chapter-toolbar {
     display: flex;
     justify-content: space-between;
-    margin-top: 10px;
-    font-size: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-top: 10px;
     color: var(--hc-muted);
+    font-size: 12px;
 }
 
-/* ESTADO VAZIO */
+.hc-chapter-toolbar strong {
+    color: var(--hc-primary-dark);
+}
+
+.hc-chapter-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--hc-primary-dark);
+    font-weight: 600;
+}
+
+.hc-chapter-status select {
+    padding: 8px 10px;
+    border: 1px solid var(--hc-border);
+    border-radius: 8px;
+    background: var(--hc-background);
+    color: var(--hc-text);
+    cursor: pointer;
+}
+
+/* ==========================================
+   RODAPÉ DO EDITOR
+========================================== */
+
+.hc-editor-footer {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-top: 25px;
+}
+
+.hc-editor-footer button {
+    padding: 11px 17px;
+    border: 1px solid var(--hc-border);
+    border-radius: 9px;
+    background: var(--hc-card);
+    color: var(--hc-primary-dark);
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.hc-editor-footer .hc-primary-button {
+    border-color: var(--hc-primary);
+    background: var(--hc-primary);
+    color: #fff;
+}
+
+/* ==========================================
+   ESTADO VAZIO
+========================================== */
 
 .hc-empty {
     padding: 45px 20px;
-    text-align: center;
     border: 1px dashed var(--hc-lilac);
     border-radius: 12px;
     background: var(--hc-background);
+    text-align: center;
 }
 
 .hc-empty h3 {
     color: var(--hc-primary-dark);
 }
 
-/* BOTÕES PRINCIPAIS DO EDITOR */
-
-.hc-manager .primary,
-.hc-editor-panel .primary {
-    background: var(--hc-primary);
-    border-color: var(--hc-primary);
-    color: white;
-}
-
-.hc-manager .primary:hover,
-.hc-editor-panel .primary:hover {
-    background: var(--hc-primary-dark);
-}
-
-/* MODO ESCURO */
+/* ==========================================
+   MODO ESCURO
+========================================== */
 
 body.dark {
     --hc-primary: #b995e5;
@@ -257,32 +489,44 @@ body.dark {
     --hc-muted: #b3a2c5;
 }
 
-body.dark .hc-stat {
-    background: var(--hc-lavender);
-    border-color: var(--hc-border);
-}
-
-body.dark .hc-save-status {
-    background: #382b48;
-    color: #e5d4f7;
-}
-
+body.dark .hc-manager,
 body.dark .hc-chapter-card {
+    color: var(--hc-text);
+}
+
+body.dark .hc-manager-form,
+body.dark .hc-chapter-card,
+body.dark .hc-stat {
     background: var(--hc-card);
     border-color: var(--hc-border);
 }
 
-body.dark .hc-chapter-card textarea,
-body.dark .hc-chapter-card .field,
-body.dark .hc-chapter-card select {
+body.dark .hc-manager-form input,
+body.dark .hc-manager-form textarea,
+body.dark .hc-chapter-content input,
+body.dark .hc-chapter-content textarea,
+body.dark .hc-chapter-status select {
     background: #211a29;
-    color: #eee5f7;
+    color: var(--hc-text);
     border-color: var(--hc-border);
 }
 
-body.dark .hc-chapter-actions button {
+body.dark .hc-chapter-content textarea {
+    background: #211a29;
+}
+
+body.dark .hc-chapter-top,
+body.dark .hc-save-status {
+    background: var(--hc-lavender);
+    color: var(--hc-text);
+}
+
+body.dark .hc-chapter-actions button,
+body.dark .hc-back,
+body.dark .hc-cover-editor button,
+body.dark .hc-editor-footer button {
     background: #382b48;
-    color: #d1b5f1;
+    color: var(--hc-primary-dark);
     border-color: var(--hc-border);
 }
 
@@ -296,24 +540,77 @@ body.dark .hc-empty {
     border-color: var(--hc-border);
 }
 
-/* RESPONSIVIDADE */
+body.dark #hcCoverPreview {
+    background: var(--hc-lavender);
+    border-color: var(--hc-border);
+}
 
-@media(max-width:600px) {
+/* ==========================================
+   RESPONSIVIDADE
+========================================== */
+
+@media (max-width: 700px) {
+    .hc-manager {
+        padding: 15px 12px 40px;
+    }
+
     .hc-manager-stats {
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .hc-chapter-card {
-        padding: 13px;
-    }
-
-    .hc-chapter-card textarea {
-        min-height: 380px;
-        font-size: 16px;
+    .hc-chapter-heading {
+        align-items: flex-start;
+        flex-direction: column;
     }
 
     .hc-chapter-top {
         align-items: flex-start;
         flex-direction: column;
+    }
+
+    .hc-chapter-actions {
+        width: 100%;
+    }
+
+    .hc-chapter-actions button {
+        flex: 1;
+    }
+
+    .hc-chapter-content {
+        padding: 14px;
+    }
+
+    .hc-chapter-content textarea {
+        min-height: 380px;
+        padding: 15px;
+        font-size: 16px;
+    }
+
+    .hc-chapter-toolbar {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .hc-editor-footer {
+        flex-direction: column;
+    }
+
+    .hc-editor-footer button {
+        width: 100%;
+    }
+}
+
+@media (max-width: 380px) {
+    .hc-manager-stats {
+        gap: 7px;
+    }
+
+    .hc-stat {
+        padding: 12px;
+    }
+
+    .hc-chapter-actions button {
+        padding: 7px;
+        font-size: 11px;
     }
 }
