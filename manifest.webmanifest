@@ -24,12 +24,18 @@
       "purpose": "any"
     }
   ],
-  "screenshots": [
-    {
-      "src": "./icons/screenshot-mobile.png",
-      "sizes": "1170x2532",
-      "type": "image/png",
-      "label": "Tela inicial do História Contada"
-    }
-  ]
-}
+ "screenshots": [
+  {
+    "src": "./icons/screenshot-mobile.png",
+    "sizes": "1170x2532",
+    "type": "image/png",
+    "label": "História Contada no celular"
+  },
+  {
+    "src": "./icons/screenshot-desktop.png",
+    "sizes": "1000x475",
+    "type": "image/png",
+    "form_factor": "wide",
+    "label": "História Contada no computador"
+  }
+]
