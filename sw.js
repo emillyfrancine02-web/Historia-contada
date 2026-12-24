@@ -1,4 +1,12 @@
-const CACHE = 'historia-contada-v8';
+
+'use strict';
+
+/* ==========================================
+   HISTÓRIA CONTADA — SERVICE WORKER
+   Cache, atualização e funcionamento offline
+========================================== */
+
+const CACHE = 'historia-contada-v9';
 
 const ASSETS = [
   './',
@@ -10,35 +18,94 @@ const ASSETS = [
   './icons/icon-512.png'
 ];
 
-self.addEventListener('install', e => {
-  e.waitUntil(
-    caches.open(CACHE).then(c => c.addAll(ASSETS))
-  );
-  self.skipWaiting();
-});
+/* ==========================================
+   INSTALAÇÃO
+========================================== */
 
-self.addEventListener('activate', e => {
-  e.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))
-    ).then(() => self.clients.claim())
+self.addEventListener('install', event => {
+  event.waitUntil(
+    caches.open(CACHE)
+      .then(cache => cache.addAll(ASSETS))
+      .then(() => self.skipWaiting())
   );
 });
 
-self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
+/* ==========================================
+   ATIVAÇÃO E LIMPEZA DE CACHES ANTIGOS
+========================================== */
 
-  const url = new URL(e.request.url);
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys()
+      .then(keys => {
+        return Promise.all(
+          keys
+            .filter(key => key.startsWith('historia-contada-') && key !== CACHE)
+            .map(key => caches.delete(key))
+        );
+      })
+      .then(() => self.clients.claim())
+  );
+});
+
+/* ==========================================
+   REQUISIÇÕES E MODO OFFLINE
+========================================== */
+
+self.addEventListener('fetch', event => {
+  const request = event.request;
+
+  if (request.method !== 'GET') return;
+
+  const url = new URL(request.url);
+
+  // Ignora requisições externas.
   if (url.origin !== self.location.origin) return;
 
-  e.respondWith(
-    caches.match(e.request).then(cached =>
-      cached || fetch(e.request).then(r => {
-        if (!r || !r.ok) return r;
-        const copy = r.clone();
-        caches.open(CACHE).then(c => c.put(e.request, copy));
-        return r;
-      }).catch(() => caches.match('./index.html'))
-    )
+  // Navegação: tenta a rede primeiro e usa o HTML salvo offline.
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request)
+        .then(response => {
+          if (response && response.ok) {
+            const copy = response.clone();
+
+            caches.open(CACHE).then(cache => {
+              cache.put('./index.html', copy);
+            });
+          }
+
+          return response;
+        })
+        .catch(() => caches.match('./index.html'))
+    );
+
+    return;
+  }
+
+  // Outros arquivos: cache primeiro, rede depois.
+  event.respondWith(
+    caches.match(request).then(cached => {
+      if (cached) return cached;
+
+      return fetch(request)
+        .then(response => {
+          if (!response || !response.ok) return response;
+
+          const copy = response.clone();
+
+          caches.open(CACHE).then(cache => {
+            cache.put(request, copy);
+          });
+
+          return response;
+        })
+        .catch(() => {
+          return new Response('', {
+            status: 503,
+            statusText: 'Recurso indisponível offline'
+          });
+        });
+    })
   );
 });
