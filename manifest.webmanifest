@@ -1,13 +1,15 @@
+
 {
   "id": "./",
-  "name": "História contada",
-  "short_name": "História contada",
+  "name": "História Contada",
+  "short_name": "História",
+  "description": "Leia, escreva e organize suas histórias.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f0f9ff",
-  "theme_color": "#7c3aed",
-  "description": "Sua biblioteca pessoal de histórias.",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#7b3fa1",
   "icons": [
     {
       "src": "./icons/icon-192.png",
