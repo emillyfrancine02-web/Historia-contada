@@ -16,6 +16,25 @@ const STORE = 'stories';
 const HC_USERS = 'hc-users';
 const HC_SESSION = 'hc-session';
 
+/* =========================================================
+   SUPABASE — CONEXÃO COM A NUVEM
+========================================================= */
+
+const SUPABASE_URL = 'https://nbxflktdrgxwnbdtzoan.supabase.co';
+
+const SUPABASE_KEY = 'sb_publishable_D9_koW9nmC3F3318oc4UVw_Sv9S2KMH';
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY,
+  {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: true
+    }
+  }
+);
 let db = null;
 let stories = [];
 let activeStory = null;
@@ -85,9 +104,18 @@ function openDB() {
   });
 }
 
-function allStories() {
+
+
+/* =========================================================
+   2.1 ARMAZENAMENTO LOCAL E SINCRONIZAÇÃO
+========================================================= */
+
+// Busca todas as histórias armazenadas no dispositivo.
+function hcGetStoredStories() {
   return new Promise((resolve, reject) => {
-    if (!db) return reject(new Error('Banco de dados indisponível.'));
+    if (!db) {
+      return reject(new Error('Banco de dados indisponível.'));
+    }
 
     const transaction = db.transaction(STORE, 'readonly');
     const request = transaction.objectStore(STORE).getAll();
@@ -97,25 +125,29 @@ function allStories() {
   });
 }
 
-function saveStory(story) {
-  return new Promise((resolve, reject) => {
-    if (!db) return reject(new Error('Banco de dados indisponível.'));
+// Exibe somente as histórias da sessão atual.
+async function allStories() {
+  const stored = await hcGetStoredStories();
 
-    const transaction = db.transaction(STORE, 'readwrite');
-    transaction.objectStore(STORE).put(story);
+  if (hcCurrentUser) {
+    return stored.filter(story =>
+      story.ownerId === hcCurrentUser.id
+    );
+  }
 
-    transaction.oncomplete = () => resolve(story);
-    transaction.onerror = () => reject(transaction.error);
-    transaction.onabort = () => reject(transaction.error);
-  });
+  return stored.filter(story => !story.ownerId);
 }
 
-function removeStory(id) {
+// Grava uma história no armazenamento local.
+function hcPutLocalStory(story) {
   return new Promise((resolve, reject) => {
-    if (!db) return reject(new Error('Banco de dados indisponível.'));
+    if (!db) {
+      return reject(new Error('Banco de dados indisponível.'));
+    }
 
     const transaction = db.transaction(STORE, 'readwrite');
-    transaction.objectStore(STORE).delete(id);
+
+    transaction.objectStore(STORE).put(story);
 
     transaction.oncomplete = resolve;
     transaction.onerror = () => reject(transaction.error);
@@ -123,11 +155,266 @@ function removeStory(id) {
   });
 }
 
+// Envia uma história para o Supabase.
+async function hcUploadStory(story) {
+  if (!hcCurrentUser || !navigator.onLine) {
+    return false;
+  }
+
+  const userId = hcCurrentUser.id;
+
+  const { error } = await supabaseClient
+    .from('stories')
+    .upsert({
+      id: story.id,
+      user_id: userId,
+      story_data: story,
+      updated_at: new Date(
+        Number(story.updatedAt) || Date.now()
+      ).toISOString()
+    }, {
+      onConflict: 'user_id,id'
+    });
+
+  if (error) {
+    console.warn('Erro ao sincronizar história:', error);
+    return false;
+  }
+
+  return true;
+}
+
+// Salva primeiro no dispositivo e depois tenta sincronizar.
+async function saveStory(story) {
+  if (!db) {
+    throw new Error('Banco de dados indisponível.');
+  }
+
+  const data = {
+    ...story,
+    updatedAt: Date.now()
+  };
+
+  if (hcCurrentUser) {
+    data.ownerId = hcCurrentUser.id;
+  } else {
+    delete data.ownerId;
+  }
+
+  // Primeiro salva no dispositivo.
+  await hcPutLocalStory(data);
+
+  // Depois tenta enviar para a nuvem.
+  if (hcCurrentUser && navigator.onLine) {
+    try {
+      const uploaded = await hcUploadStory(data);
+
+      if (!uploaded) {
+        console.warn('Sincronização pendente.');
+      }
+    } catch (error) {
+      console.warn('Falha na sincronização:', error);
+    }
+  }
+
+  Object.assign(story, data);
+
+  return story;
+}
+
+// Atualiza a biblioteca visível.
 async function refresh() {
   stories = await allStories();
   render();
 }
 
+/* =========================================================
+   2.2 SINCRONIZAÇÃO E MIGRAÇÃO DE HISTÓRIAS
+========================================================= */
+
+let hcSyncPromise = null;
+let hcSyncUserId = null;
+let hcSyncCompletedUserId = null;
+
+async function hcSyncAccount() {
+  if (!hcCurrentUser) return;
+
+  const userId = hcCurrentUser.id;
+
+  if (!navigator.onLine) {
+    toast(
+      'Sem internet. Suas histórias continuam salvas no dispositivo.'
+    );
+    return;
+  }
+
+  if (hcSyncPromise && hcSyncUserId === userId) {
+    return hcSyncPromise;
+  }
+
+  if (hcSyncCompletedUserId === userId) {
+    return;
+  }
+
+  hcSyncUserId = userId;
+
+  hcSyncPromise = (async () => {
+    try {
+      // 1. Recupera as histórias locais.
+      const stored = await hcGetStoredStories();
+
+      const ownedStories = stored.filter(
+        story => story.ownerId === userId
+      );
+
+      // 2. Identifica histórias antigas sem proprietário.
+      const legacyStories = stored.filter(
+        story => !story.ownerId
+      );
+
+      let migrateLegacy = false;
+
+      if (legacyStories.length) {
+        migrateLegacy = confirm(
+          `Encontramos ${legacyStories.length} história(s) antigas neste dispositivo.\n\n` +
+          'Deseja importar essas histórias para sua conta do História Contada?\n\n' +
+          'Se aceitar, elas serão vinculadas à sua conta e enviadas para a nuvem.\n\n' +
+          'Se cancelar, continuarão disponíveis apenas localmente, sem serem apagadas.'
+        );
+      }
+
+      // 3. Busca as histórias da conta na nuvem.
+      const { data: remoteStories, error } = await supabaseClient
+        .from('stories')
+        .select('id, story_data, updated_at')
+        .eq('user_id', userId);
+
+      if (error) throw error;
+
+      // 4. Organiza as histórias remotas.
+      const merged = new Map();
+
+      for (const row of remoteStories || []) {
+        if (!row.story_data || !row.id) continue;
+
+        const remote = {
+          ...row.story_data,
+          id: row.id,
+          ownerId: userId
+        };
+
+        const remoteDate =
+          Number(remote.updatedAt) ||
+          new Date(row.updated_at).getTime() ||
+          0;
+
+        remote.updatedAt = remoteDate;
+
+        merged.set(remote.id, {
+          story: remote,
+          date: remoteDate
+        });
+      }
+
+      // 5. Compara histórias locais e remotas.
+      const localStories = [
+        ...ownedStories,
+        ...(migrateLegacy ? legacyStories : [])
+      ];
+
+      const uploadQueue = [];
+
+      for (const local of localStories) {
+        const localStory = {
+          ...local,
+          ownerId: userId
+        };
+
+        const localDate =
+          Number(localStory.updatedAt) || 0;
+
+        const remote = merged.get(localStory.id);
+
+        // História ainda inexistente na nuvem.
+        if (!remote) {
+          merged.set(localStory.id, {
+            story: localStory,
+            date: localDate
+          });
+
+          uploadQueue.push(localStory);
+          continue;
+        }
+
+        // Mantém a versão local se for mais recente.
+        if (localDate > remote.date) {
+          merged.set(localStory.id, {
+            story: localStory,
+            date: localDate
+          });
+
+          uploadQueue.push(localStory);
+        }
+      }
+
+      // 6. Grava as versões escolhidas no dispositivo.
+      for (const item of merged.values()) {
+        await hcPutLocalStory(item.story);
+      }
+
+      // 7. Envia histórias novas ou atualizadas.
+      for (const story of uploadQueue) {
+        const uploaded = await hcUploadStory(story);
+
+        if (!uploaded) {
+          throw new Error(
+            'Algumas histórias não puderam ser enviadas à nuvem.'
+          );
+        }
+      }
+
+      // 8. Atualiza a biblioteca.
+      stories = await allStories();
+      render();
+
+      hcSyncCompletedUserId = userId;
+
+      toast(
+        `Sincronização concluída! ${merged.size} história(s) disponíveis.`
+      );
+
+    } catch (error) {
+      console.error('Erro na sincronização:', error);
+
+      toast(
+        'Não foi possível concluir a sincronização. Seus dados locais foram preservados.'
+      );
+
+    } finally {
+      hcSyncPromise = null;
+      hcSyncUserId = null;
+    }
+  })();
+
+  return hcSyncPromise;
+}
+
+// Remove uma história do armazenamento local.
+function removeStory(id) {
+  return new Promise((resolve, reject) => {
+    if (!db) {
+      return reject(new Error('Banco de dados indisponível.'));
+    }
+
+    const transaction = db.transaction(STORE, 'readwrite');
+
+    transaction.objectStore(STORE).delete(id);
+
+    transaction.oncomplete = resolve;
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error);
+  });
+}
 /* =========================================================
    3. CAPAS E CARTÕES
 ========================================================= */
@@ -1081,45 +1368,19 @@ async function restore(file) {
   }
 }
 
+
+
 /* =========================================================
-   11. SISTEMA DE CONTAS — ARMAZENAMENTO LOCAL
+   11. SISTEMA DE CONTAS — SUPABASE AUTH
 ========================================================= */
 
 let hcCurrentUser = null;
 let hcAuthMode = 'login';
+let hcAuthSubscription = null;
 
-function hcGetUsers() {
-  try {
-    return JSON.parse(localStorage.getItem(HC_USERS) || '[]');
-  } catch {
-    return [];
-  }
-}
-
-function hcSaveUsers(users) {
-  localStorage.setItem(HC_USERS, JSON.stringify(users));
-}
-
-function hcLoadSession() {
-  try {
-    const session = JSON.parse(localStorage.getItem(HC_SESSION) || 'null');
-
-    if (!session) return null;
-
-    return hcGetUsers().find(user => user.id === session.userId) || null;
-  } catch {
-    return null;
-  }
-}
-
-async function hcHashPassword(password) {
-  const data = new TextEncoder().encode(password);
-  const hash = await crypto.subtle.digest('SHA-256', data);
-
-  return [...new Uint8Array(hash)]
-    .map(byte => byte.toString(16).padStart(2, '0'))
-    .join('');
-}
+/* =========================================================
+   11.1 ESTILOS E MODAL DE AUTENTICAÇÃO
+========================================================= */
 
 function hcAuthStyles() {
   if ($('hc-auth-style')) return;
@@ -1199,14 +1460,17 @@ function hcCreateAuthModal() {
   if ($('hcAuthModal')) return;
 
   const modal = document.createElement('div');
+
   modal.id = 'hcAuthModal';
   modal.className = 'hc-auth-overlay hidden';
 
   modal.innerHTML = `
     <div class="hc-auth-box">
-      <button type="button" id="hcAuthClose" class="hc-auth-secondary">
+      <button type="button" id="hcAuthClose"
+        class="hc-auth-secondary">
         Fechar
       </button>
+
       <div id="hcAuthContent"></div>
     </div>
   `;
@@ -1218,6 +1482,7 @@ function hcCreateAuthModal() {
 
 function hcOpenAuth(mode = 'login') {
   hcAuthMode = mode;
+
   hcRenderAuth();
 
   $('hcAuthModal')?.classList.remove('hidden');
@@ -1227,8 +1492,13 @@ function hcCloseAuth() {
   $('hcAuthModal')?.classList.add('hidden');
 }
 
+/* =========================================================
+   11.2 FORMULÁRIO DE LOGIN E CADASTRO
+========================================================= */
+
 function hcRenderAuth() {
   const content = $('hcAuthContent');
+
   if (!content) return;
 
   const register = hcAuthMode === 'register';
@@ -1245,6 +1515,7 @@ function hcRenderAuth() {
 
   const years = Array.from({ length: 100 }, (_, i) => {
     const year = currentYear - i;
+
     return `<option value="${year}">${year}</option>`;
   }).join('');
 
@@ -1252,11 +1523,19 @@ function hcRenderAuth() {
     <h2>${register ? 'Criar conta' : 'Entrar'}</h2>
 
     <form id="hcAuthForm">
+
       ${register ? `
         <label>Nome de usuário</label>
-        <input id="hcUsername" required minlength="3">
+
+        <input
+          id="hcUsername"
+          required
+          minlength="3"
+          maxlength="30"
+        >
 
         <label>Data de nascimento</label>
+
         <div class="hc-birthday">
           <select id="hcDay" required>
             <option value="">Dia</option>
@@ -1276,23 +1555,45 @@ function hcRenderAuth() {
       ` : ''}
 
       <label>E-mail</label>
-      <input id="hcEmail" type="email" required>
+
+      <input
+        id="hcEmail"
+        type="email"
+        required
+        autocomplete="email"
+      >
 
       <label>Senha</label>
-      <input id="hcPassword" type="password" required minlength="6">
+
+      <input
+        id="hcPassword"
+        type="password"
+        required
+        minlength="6"
+        autocomplete="${register ? 'new-password' : 'current-password'}"
+      >
 
       <p id="hcAuthError" class="hc-auth-error"></p>
 
       <button type="submit" class="hc-auth-primary">
         ${register ? 'Cadastrar' : 'Entrar'}
       </button>
+
     </form>
 
-    <button type="button" id="hcSwitchAuth" class="hc-auth-secondary">
+    <button
+      type="button"
+      id="hcSwitchAuth"
+      class="hc-auth-secondary"
+    >
       ${register ? 'Já tenho uma conta' : 'Criar uma conta'}
     </button>
 
-    <button type="button" id="hcContinueGuest" class="hc-auth-secondary">
+    <button
+      type="button"
+      id="hcContinueGuest"
+      class="hc-auth-secondary"
+    >
       Continuar sem conta
     </button>
   `;
@@ -1300,10 +1601,19 @@ function hcRenderAuth() {
   $('hcAuthForm')?.addEventListener('submit', async event => {
     event.preventDefault();
 
-    if (register) {
-      await hcRegister();
-    } else {
-      await hcLogin();
+    const submit = $('hcAuthForm')
+      ?.querySelector('[type="submit"]');
+
+    if (submit) submit.disabled = true;
+
+    try {
+      if (register) {
+        await hcRegister();
+      } else {
+        await hcLogin();
+      }
+    } finally {
+      if (submit) submit.disabled = false;
     }
   });
 
@@ -1314,10 +1624,44 @@ function hcRenderAuth() {
   $('hcContinueGuest')?.addEventListener('click', hcCloseAuth);
 }
 
+/* =========================================================
+   11.3 USUÁRIO ATUAL
+========================================================= */
+
+function hcSetCurrentUser(user) {
+  if (!user) {
+    hcCurrentUser = null;
+  } else {
+    hcCurrentUser = {
+      id: user.id,
+      email: user.email,
+
+      username:
+        user.user_metadata?.username ||
+        user.email?.split('@')[0] ||
+        'Leitor',
+
+      birthday: user.user_metadata?.birthday || '',
+
+      createdAt: user.created_at
+    };
+  }
+
+  hcUpdateAccountButton();
+}
+
+/* =========================================================
+   11.4 CADASTRO
+========================================================= */
+
 async function hcRegister() {
   const username = $('hcUsername')?.value.trim();
-  const email = $('hcEmail')?.value.trim().toLowerCase();
+
+  const email = $('hcEmail')
+    ?.value.trim().toLowerCase();
+
   const password = $('hcPassword')?.value;
+
   const day = $('hcDay')?.value;
   const month = $('hcMonth')?.value;
   const year = $('hcYear')?.value;
@@ -1325,106 +1669,169 @@ async function hcRegister() {
   const error = $('hcAuthError');
 
   if (!username || username.length < 3) {
-    error.textContent = 'O nome precisa ter pelo menos 3 caracteres.';
+    error.textContent =
+      'O nome precisa ter pelo menos 3 caracteres.';
+
     return;
   }
 
   if (!email || !password || password.length < 6) {
-    error.textContent = 'Informe um e-mail válido e uma senha com pelo menos 6 caracteres.';
+    error.textContent =
+      'Informe um e-mail válido e uma senha com pelo menos 6 caracteres.';
+
     return;
   }
 
   if (!day || !month || !year) {
-    error.textContent = 'Preencha a data de nascimento.';
+    error.textContent =
+      'Preencha a data de nascimento.';
+
     return;
   }
 
-  const users = hcGetUsers();
+  const birthday =
+    `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 
-  if (users.some(user => user.email === email)) {
-    error.textContent = 'Este e-mail já está cadastrado.';
+  const parsedDate = new Date(`${birthday}T00:00:00`);
+
+  if (
+    Number.isNaN(parsedDate.getTime()) ||
+    parsedDate.getFullYear() !== Number(year) ||
+    parsedDate.getMonth() + 1 !== Number(month) ||
+    parsedDate.getDate() !== Number(day)
+  ) {
+    error.textContent =
+      'Informe uma data de nascimento válida.';
+
     return;
   }
 
   try {
-    const passwordHash = await hcHashPassword(password);
+    const { data, error: authError } =
+      await supabaseClient.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            username,
+            birthday
+          }
+        }
+      });
 
-    const user = {
-      id: uid(),
-      username,
-      email,
-      passwordHash,
-      birthday: `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
-      createdAt: Date.now()
-    };
+    if (authError) throw authError;
 
-    users.push(user);
-    hcSaveUsers(users);
+    if (data.session && data.user) {
+      hcSetCurrentUser(data.user);
 
-    hcLoginUser(user);
-    toast('Conta criada com sucesso!');
+      hcCloseAuth();
+
+      await hcSyncAccount();
+
+      toast('Conta criada com sucesso!');
+
+    } else {
+      error.textContent =
+        'Cadastro iniciado! Confira seu e-mail e confirme o endereço antes de entrar.';
+    }
+
   } catch (err) {
-    console.error(err);
-    error.textContent = 'Não foi possível criar sua conta.';
+    console.error('Erro no cadastro:', err);
+
+    error.textContent =
+      err.message || 'Não foi possível criar sua conta.';
   }
 }
 
+/* =========================================================
+   11.5 LOGIN
+========================================================= */
+
 async function hcLogin() {
-  const email = $('hcEmail')?.value.trim().toLowerCase();
+  const email = $('hcEmail')
+    ?.value.trim().toLowerCase();
+
   const password = $('hcPassword')?.value;
 
   const error = $('hcAuthError');
 
   try {
-    const passwordHash = await hcHashPassword(password);
+    const { data, error: authError } =
+      await supabaseClient.auth.signInWithPassword({
+        email,
+        password
+      });
 
-    const user = hcGetUsers().find(
-      item => item.email === email && item.passwordHash === passwordHash
-    );
+    if (authError) throw authError;
 
-    if (!user) {
-      error.textContent = 'E-mail ou senha incorretos.';
-      return;
-    }
+    hcSetCurrentUser(data.user);
 
-    hcLoginUser(user);
+    hcCloseAuth();
+
+    await hcSyncAccount();
+
     toast('Bem-vindo ao História Contada!');
+
   } catch (err) {
-    console.error(err);
-    error.textContent = 'Não foi possível entrar.';
+    console.error('Erro no login:', err);
+
+    error.textContent =
+      err.message || 'E-mail ou senha incorretos.';
   }
 }
 
-function hcLoginUser(user) {
-  hcCurrentUser = user;
+/* =========================================================
+   11.6 LOGOUT
+========================================================= */
 
-  localStorage.setItem(
-    HC_SESSION,
-    JSON.stringify({ userId: user.id })
-  );
+async function hcLogout() {
+  try {
+    const { error } =
+      await supabaseClient.auth.signOut();
 
-  hcCloseAuth();
-  hcUpdateAccountButton();
+    if (error) throw error;
+
+    hcSetCurrentUser(null);
+
+    // Limpa a referência à conta anterior.
+    stories = [];
+    activeStory = null;
+    activeChapter = 0;
+    readerChapters = [];
+
+    // Permite sincronizar novamente no próximo login.
+    hcSyncCompletedUserId = null;
+
+    // Carrega apenas histórias locais sem proprietário.
+    await refresh();
+
+    show('home');
+
+    toast('Você saiu da sua conta.');
+
+  } catch (err) {
+    console.error('Erro ao sair:', err);
+
+    toast('Não foi possível sair da conta.');
+  }
 }
 
-function hcLogout() {
-  localStorage.removeItem(HC_SESSION);
-  hcCurrentUser = null;
-
-  hcUpdateAccountButton();
-  toast('Você saiu da sua conta.');
-}
+/* =========================================================
+   11.7 BOTÃO DA CONTA
+========================================================= */
 
 function hcUpdateAccountButton() {
   let button = $('hcAccountButton');
 
   if (!button) {
     button = document.createElement('button');
+
     button.id = 'hcAccountButton';
     button.type = 'button';
     button.className = 'hc-account-button';
 
-    document.querySelector('.topbar')?.appendChild(button);
+    document.querySelector('.topbar')
+      ?.appendChild(button);
   }
 
   if (!button) return;
@@ -1437,20 +1844,76 @@ function hcUpdateAccountButton() {
         hcLogout();
       }
     };
+
   } else {
     button.textContent = 'Entrar';
-    button.onclick = () => hcOpenAuth('login');
+
+    button.onclick = () => {
+      hcOpenAuth('login');
+    };
   }
 }
 
-function hcInitAuth() {
+/* =========================================================
+   11.8 INICIALIZAÇÃO DA AUTENTICAÇÃO
+========================================================= */
+
+async function hcInitAuth() {
   hcAuthStyles();
   hcCreateAuthModal();
 
-  hcCurrentUser = hcLoadSession();
-  hcUpdateAccountButton();
-}
+  try {
+    // Recupera a sessão salva pelo Supabase.
+    const { data, error } =
+      await supabaseClient.auth.getSession();
 
+    if (error) throw error;
+
+    hcSetCurrentUser(data.session?.user || null);
+
+    // Se já estiver conectado, sincroniza a conta.
+    if (data.session?.user) {
+      await hcSyncAccount();
+    }
+
+    // Observa alterações de autenticação.
+    const { data: listener } =
+      supabaseClient.auth.onAuthStateChange(
+        (event, session) => {
+          const previousUserId =
+            hcCurrentUser?.id || null;
+
+          const nextUserId =
+            session?.user?.id || null;
+
+          hcSetCurrentUser(session?.user || null);
+
+          if (previousUserId !== nextUserId) {
+            hcSyncCompletedUserId = null;
+          }
+
+          if (!session?.user) {
+            stories = [];
+            render();
+          }
+        }
+      );
+
+    hcAuthSubscription = listener.subscription;
+
+  } catch (err) {
+    console.error(
+      'Erro ao inicializar autenticação:',
+      err
+    );
+
+    hcSetCurrentUser(null);
+
+    toast(
+      'Não foi possível verificar sua sessão online.'
+    );
+  }
+}
 /* =========================================================
    12. EVENTOS PRINCIPAIS
 ========================================================= */
@@ -1508,7 +1971,7 @@ async function initApp() {
     toast('Não foi possível abrir o armazenamento local.');
   }
 
-  hcInitAuth();
+await hcInitAuth();
 }
 
 initApp();
