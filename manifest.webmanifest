@@ -23,5 +23,13 @@
       "type": "image/png",
       "purpose": "any"
     }
+  ],
+  "screenshots": [
+    {
+      "src": "./icons/screenshot-mobile.png",
+      "sizes": "390x844",
+      "type": "image/png",
+      "label": "Tela inicial do História Contada"
+    }
   ]
 }
