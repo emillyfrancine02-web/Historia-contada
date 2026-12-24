@@ -1,39 +1,40 @@
 
 /* =========================================================
-   HISTÓRIA CONTADA — STYLES.CSS
-   Identidade visual: roxo, leitura e escrita
+   HISTÓRIA CONTADA
+   CSS PRINCIPAL — VERSÃO INTEGRADA AO INDEX.HTML E APP.JS
 ========================================================= */
 
-/* =========================================================
-   1. VARIÁVEIS E RESET
-========================================================= */
+/* 1. VARIÁVEIS */
 
 :root {
-  --primary: #8052b8;
-  --primary-dark: #60358f;
-  --primary-light: #eee5f8;
-  --primary-soft: #f7f2fc;
+  --purple: #7c3aed;
+  --purple-dark: #5b21b6;
+  --purple-deep: #452078;
+  --purple-light: #ede5fb;
+  --purple-pale: #f7f3fc;
 
-  --background: #f8f7fa;
+  --bg: #faf9fc;
   --surface: #ffffff;
-  --surface-secondary: #f1eef5;
+  --surface-soft: #f5f2f8;
 
-  --text: #30283a;
-  --text-secondary: #776e80;
-  --border: #e7e0ed;
+  --text: #292332;
+  --muted: #81788c;
+  --border: #eae5ef;
 
-  --success: #23845b;
-  --danger: #c44252;
+  --success: #25865d;
+  --danger: #c44757;
 
-  --shadow: 0 4px 18px rgba(45, 25, 65, 0.07);
-  --shadow-hover: 0 9px 25px rgba(45, 25, 65, 0.13);
+  --shadow: 0 5px 20px rgba(45, 25, 65, .06);
+  --shadow-hover: 0 12px 28px rgba(45, 25, 65, .12);
 
   --radius: 12px;
-  --radius-large: 18px;
+  --radius-lg: 19px;
 
-  --sidebar-width: 235px;
-  --transition: 0.2s ease;
+  --sidebar: 245px;
+  --topbar: 70px;
 }
+
+/* 2. RESET */
 
 * {
   box-sizing: border-box;
@@ -46,20 +47,18 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--background);
+  background: var(--bg);
   color: var(--text);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
   font-size: 15px;
-  line-height: 1.5;
-  transition:
-    background var(--transition),
-    color var(--transition);
+  line-height: 1.55;
+  transition: background .2s, color .2s;
 }
 
 button,
 input,
-textarea,
-select {
+select,
+textarea {
   font: inherit;
 }
 
@@ -69,7 +68,7 @@ button {
 
 button:disabled {
   cursor: not-allowed;
-  opacity: 0.45;
+  opacity: .45;
 }
 
 img {
@@ -80,253 +79,424 @@ img {
   display: none !important;
 }
 
-a {
-  color: var(--primary);
-  text-decoration: none;
-}
-
-/* =========================================================
-   2. BARRA SUPERIOR
-========================================================= */
+/* 3. BARRA SUPERIOR */
 
 .topbar {
   position: sticky;
   top: 0;
-  z-index: 100;
-  height: 68px;
-  padding: 0 28px;
+  z-index: 1000;
+
+  height: var(--topbar);
+  width: 100%;
+  padding: 0 34px;
+
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 15px;
 
   background: var(--surface);
   border-bottom: 1px solid var(--border);
-  box-shadow: 0 2px 8px rgba(0,0,0,0.025);
 }
 
-.topbar h1,
-.topbar .logo {
-  margin: 0;
-  color: var(--primary-dark);
-  font-size: 23px;
-  font-weight: 800;
-  letter-spacing: -0.7px;
-}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
 
-.topbar button {
+  padding: 0;
   border: 0;
-  border-radius: 9px;
-  padding: 9px 14px;
-  background: var(--primary-light);
-  color: var(--primary-dark);
-  font-weight: 600;
-  transition: var(--transition);
+  background: transparent;
+  color: var(--text);
+
+  font-size: 21px;
+  font-weight: 500;
+  letter-spacing: -.7px;
 }
 
-.topbar button:hover {
-  background: var(--primary);
+.brand b {
+  color: var(--purple);
+  font-weight: 800;
+}
+
+.brand-mark {
+  width: 37px;
+  height: 37px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 11px;
+  background: var(--purple);
   color: white;
+
+  font-size: 25px;
+  font-weight: 800;
+  font-family: Georgia, serif;
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.icon-btn {
+  width: 39px;
+  height: 39px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text-secondary, var(--text));
+
+  font-size: 19px;
+  transition: .2s;
+}
+
+.icon-btn:hover {
+  background: var(--purple-light);
+  color: var(--purple-dark);
+  border-color: var(--purple-light);
 }
 
 .hc-account-button {
-  background: var(--primary) !important;
-  color: white !important;
+  padding: 9px 16px !important;
+  border: 0 !important;
   border-radius: 30px !important;
-  padding: 9px 18px !important;
+  background: var(--purple) !important;
+  color: white !important;
+  font-weight: 700;
 }
 
-/* =========================================================
-   3. ESTRUTURA PRINCIPAL E MENU
-========================================================= */
+/* 4. LAYOUT E MENU LATERAL */
 
-body > .app,
-.app-layout {
+.layout {
   display: flex;
-  min-height: calc(100vh - 68px);
+  min-height: calc(100vh - var(--topbar));
 }
 
 .sidebar {
-  width: var(--sidebar-width);
-  min-width: var(--sidebar-width);
-  padding: 26px 16px;
+  position: sticky;
+  top: var(--topbar);
+
+  width: var(--sidebar);
+  min-width: var(--sidebar);
+  height: calc(100vh - var(--topbar));
+
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+
+  padding: 30px 17px;
+
   background: var(--surface);
   border-right: 1px solid var(--border);
 }
 
-.sidebar .nav {
+.nav {
+  width: 100%;
+  min-height: 47px;
+
   display: flex;
   align-items: center;
-  gap: 12px;
-  width: 100%;
-  margin-bottom: 8px;
-  padding: 13px 15px;
+  gap: 13px;
+
+  padding: 11px 14px;
 
   border: 0;
   border-radius: 10px;
   background: transparent;
-  color: var(--text-secondary);
+
+  color: var(--muted);
   text-align: left;
+  font-size: 14px;
   font-weight: 600;
 
-  transition: var(--transition);
+  transition: .2s;
 }
 
-.sidebar .nav:hover {
-  background: var(--primary-soft);
-  color: var(--primary-dark);
+.nav:hover {
+  background: var(--purple-pale);
+  color: var(--purple-dark);
 }
 
-.sidebar .nav.active {
-  background: var(--primary-light);
-  color: var(--primary-dark);
+.nav.active {
+  background: var(--purple-light);
+  color: var(--purple-dark);
 }
 
-main,
-.main-content {
+.nav > span {
+  white-space: nowrap;
+}
+
+.side-note {
+  margin-top: auto;
+  padding: 17px 12px;
+
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+/* 5. CONTEÚDO PRINCIPAL */
+
+main {
   flex: 1;
   min-width: 0;
-  padding: 30px;
+  padding: 34px clamp(20px, 4vw, 55px);
 }
 
-/* =========================================================
-   4. DESTAQUE INICIAL
-========================================================= */
+/* 6. HERO */
 
-#hero {
+.hero {
   position: relative;
   overflow: hidden;
-  min-height: 210px;
-  padding: 38px;
-  margin-bottom: 30px;
+
+  min-height: 300px;
+  padding: 45px 48px;
+  margin-bottom: 36px;
 
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
+  align-items: center;
+  justify-content: space-between;
 
-  border-radius: var(--radius-large);
-  background: linear-gradient(120deg, #60358f, #9363c5);
+  border-radius: var(--radius-lg);
+
+  background:
+    radial-gradient(circle at 85% 20%, rgba(255,255,255,.16), transparent 28%),
+    linear-gradient(115deg, #4c247e, #7540b7 60%, #9566cc);
+
   color: white;
-  box-shadow: var(--shadow);
+  box-shadow: 0 12px 35px rgba(91, 33, 182, .16);
 }
 
-#hero h1,
-#hero h2 {
-  max-width: 600px;
-  margin: 0 0 10px;
-  font-size: clamp(25px, 4vw, 36px);
-  line-height: 1.2;
+.hero > div:first-child {
+  position: relative;
+  z-index: 2;
+  max-width: 590px;
 }
 
-#hero p {
-  max-width: 580px;
-  margin: 0 0 20px;
-  color: rgba(255,255,255,0.88);
+.hero .eyebrow {
+  color: rgba(255,255,255,.75);
 }
 
-#hero button {
-  padding: 12px 22px;
+.hero h1 {
+  margin: 8px 0 15px;
+  font-size: clamp(34px, 4vw, 48px);
+  line-height: 1.13;
+  letter-spacing: -1.7px;
+}
+
+.hero h1 em {
+  color: #e4d3ff;
+  font-family: Georgia, serif;
+  font-weight: 500;
+}
+
+.hero p:not(.eyebrow) {
+  max-width: 440px;
+  margin-bottom: 23px;
+  color: rgba(255,255,255,.83);
+  font-size: 15px;
+}
+
+.primary {
+  padding: 12px 20px;
+
   border: 0;
   border-radius: 9px;
+
   background: white;
-  color: var(--primary-dark);
-  font-weight: 700;
-  transition: var(--transition);
+  color: var(--purple-dark);
+
+  font-weight: 750;
+  transition: .2s;
 }
 
-#hero button:hover {
+.primary:hover {
   transform: translateY(-2px);
-  box-shadow: 0 5px 15px rgba(0,0,0,0.15);
+  box-shadow: 0 7px 18px rgba(0,0,0,.15);
 }
 
-/* =========================================================
-   5. PESQUISA E FILTROS
-========================================================= */
+/* Ilustração dos livros */
 
-#searchArea {
+.hero-art {
+  position: relative;
+  width: 245px;
+  height: 230px;
+  flex-shrink: 0;
+  margin-right: 35px;
+}
+
+.book {
+  position: absolute;
+  width: 115px;
+  height: 165px;
+  border-radius: 5px 12px 12px 5px;
+  box-shadow: 8px 12px 25px rgba(30,10,50,.3);
+}
+
+.book-back {
+  top: 38px;
+  left: 25px;
+  background: linear-gradient(145deg, #e3c8ff, #b28ce4);
+  transform: rotate(-17deg);
+}
+
+.book-front {
+  top: 27px;
+  left: 91px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border-left: 7px solid rgba(255,255,255,.25);
+
+  background:
+    radial-gradient(circle at 70% 25%, #d8b8ff, transparent 30%),
+    linear-gradient(145deg, #a778df, #5b2c91);
+
+  transform: rotate(10deg);
+}
+
+.book-front span {
+  color: white;
+  font-family: Georgia, serif;
+  font-size: 34px;
+  font-weight: 800;
+}
+
+.spark {
+  position: absolute;
+  top: 10px;
+  right: 4px;
+  color: #e7d5ff;
+  font-size: 34px;
+}
+
+/* 7. TEXTOS AUXILIARES */
+
+.eyebrow {
+  margin: 0;
+  color: var(--purple);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.7px;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 29px 0 17px;
+}
+
+.section-heading h2 {
+  margin: 3px 0 0;
+  font-size: 23px;
+  letter-spacing: -.6px;
+}
+
+/* 8. PESQUISA */
+
+.search-row {
   display: flex;
   gap: 12px;
-  margin-bottom: 28px;
+  margin-bottom: 31px;
 }
 
-#searchInput,
-#genreFilter {
-  min-height: 45px;
-  padding: 10px 14px;
+.searchbox {
+  flex: 1;
+  min-width: 0;
+
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  min-height: 47px;
+  padding: 0 15px;
 
   border: 1px solid var(--border);
   border-radius: 10px;
-  outline: none;
-
   background: var(--surface);
-  color: var(--text);
-  transition: var(--transition);
+
+  color: var(--muted);
+  font-size: 22px;
 }
 
-#searchInput {
-  flex: 1;
+.searchbox:focus-within {
+  border-color: var(--purple);
+  box-shadow: 0 0 0 3px rgba(124,58,237,.1);
+}
+
+.searchbox input {
+  width: 100%;
   min-width: 0;
+
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+
+  font-size: 14px;
+}
+
+.searchbox input::placeholder {
+  color: #aaa1b3;
 }
 
 #genreFilter {
-  min-width: 190px;
-}
+  min-width: 185px;
+  padding: 0 13px;
 
-#searchInput:focus,
-#genreFilter:focus {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(128,82,184,0.12);
-}
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  outline: 0;
 
-/* =========================================================
-   6. SEÇÕES E TÍTULOS
-========================================================= */
-
-#content h2,
-#content h3,
-#shelfView h2 {
+  background: var(--surface);
   color: var(--text);
 }
 
-.section-title,
-#content > h2 {
-  margin: 25px 0 18px;
-  font-size: 22px;
-  font-weight: 750;
+#genreFilter:focus {
+  border-color: var(--purple);
 }
 
-/* =========================================================
-   7. BIBLIOTECA E CARTÕES
-========================================================= */
+/* 9. GRADE DE LIVROS */
 
+.book-grid,
 #storyGrid,
 #continueGrid,
 .shelf-stories {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
-  gap: 24px;
+  gap: 23px;
 }
 
 .story-card {
   min-width: 0;
   overflow: hidden;
-  cursor: pointer;
 
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 11px;
+
   background: var(--surface);
 
-  transition:
-    transform var(--transition),
-    box-shadow var(--transition),
-    border-color var(--transition);
+  cursor: pointer;
+
+  transition: transform .2s, box-shadow .2s, border-color .2s;
 }
 
 .story-card:hover {
   transform: translateY(-5px);
   box-shadow: var(--shadow-hover);
-  border-color: #cbb4e3;
+  border-color: #cbb2ec;
 }
 
 .cover {
@@ -334,15 +504,16 @@ main,
   width: 100%;
   aspect-ratio: 2 / 3;
   overflow: hidden;
-  background: linear-gradient(145deg, #8052b8, #c1a1df);
+
+  background: linear-gradient(145deg, #6e3aa5, #c6a7e8);
 }
 
 .cover img,
 .editor-cover img,
 .reader-cover img {
+  display: block;
   width: 100%;
   height: 100%;
-  display: block;
   object-fit: cover;
 }
 
@@ -350,11 +521,13 @@ main,
   display: flex;
   align-items: center;
   justify-content: center;
-  color: rgba(255,255,255,0.9);
-  font-size: 55px;
+
+  color: white;
+  font-size: 52px;
+
   background:
-    radial-gradient(circle at top right, #b18bd8, transparent 55%),
-    linear-gradient(145deg, #60358f, #9363c5);
+    radial-gradient(circle at 70% 20%, rgba(255,255,255,.22), transparent 35%),
+    linear-gradient(145deg, #54278a, #9a6bd0);
 }
 
 .story-info {
@@ -362,22 +535,24 @@ main,
 }
 
 .story-info h3 {
-  overflow: hidden;
   display: -webkit-box;
+  overflow: hidden;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 
   margin: 0 0 5px;
+
   color: var(--text);
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.35;
 }
 
 .story-info p {
   overflow: hidden;
-  margin: 0 0 7px;
-  color: var(--text-secondary);
-  font-size: 13px;
+  margin: 0 0 8px;
+
+  color: var(--muted);
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -388,46 +563,48 @@ main,
   padding: 3px 8px;
 
   border-radius: 20px;
-  background: var(--primary-light);
-  color: var(--primary-dark);
-  font-size: 11px;
+  background: var(--purple-light);
+  color: var(--purple-dark);
+
+  font-size: 10px;
+  font-weight: 700;
 }
 
 .story-info small {
   display: block;
-  color: var(--text-secondary);
-  font-size: 12px;
+  color: var(--muted);
+  font-size: 11px;
 }
 
 .empty-message {
   grid-column: 1 / -1;
   padding: 35px 15px;
-  color: var(--text-secondary);
-  text-align: center;
-  background: var(--surface);
+
   border: 1px dashed var(--border);
   border-radius: var(--radius);
+
+  color: var(--muted);
+  text-align: center;
 }
 
-/* =========================================================
-   8. EDITOR DE HISTÓRIAS
-========================================================= */
+/* 10. EDITOR */
 
 #editor {
   width: 100%;
   max-width: 1050px;
   margin: 0 auto;
-  padding-bottom: 40px;
+  padding-bottom: 45px;
 }
 
 .editor-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 15px;
+  gap: 12px;
 
   margin-bottom: 25px;
-  padding-bottom: 18px;
+  padding-bottom: 17px;
+
   border-bottom: 1px solid var(--border);
 }
 
@@ -442,20 +619,22 @@ main,
   padding: 10px 17px;
   border: 0;
   border-radius: 9px;
-  background: var(--primary);
+
+  background: var(--purple);
   color: white;
-  font-weight: 650;
-  transition: var(--transition);
+  font-weight: 700;
+
+  transition: .2s;
 }
 
 .editor-header button:hover,
 .editor-footer button:hover,
 #addChapter:hover {
-  background: var(--primary-dark);
+  background: var(--purple-dark);
 }
 
 #editorBack {
-  background: var(--surface-secondary);
+  background: var(--surface-soft);
   color: var(--text);
 }
 
@@ -463,18 +642,18 @@ main,
   display: flex;
   flex-direction: column;
   gap: 9px;
-  padding: 24px;
+
+  padding: 23px;
 
   border: 1px solid var(--border);
-  border-radius: var(--radius-large);
+  border-radius: var(--radius-lg);
   background: var(--surface);
 }
 
 .editor-fields label {
   margin-top: 8px;
-  color: var(--text);
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 750;
 }
 
 .editor-fields input,
@@ -489,9 +668,10 @@ main,
   border-radius: 9px;
   outline: none;
 
-  background: var(--background);
+  background: var(--bg);
   color: var(--text);
-  transition: var(--transition);
+
+  transition: .2s;
 }
 
 .editor-fields input:focus,
@@ -499,14 +679,14 @@ main,
 .hc-chapter-card input:focus,
 .hc-chapter-card textarea:focus,
 .hc-chapter-card select:focus {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(128,82,184,0.10);
+  border-color: var(--purple);
+  box-shadow: 0 0 0 3px rgba(124,58,237,.09);
 }
 
 .editor-fields textarea,
 .hc-chapter-card textarea {
   resize: vertical;
-  line-height: 1.7;
+  line-height: 1.75;
 }
 
 #storyCover {
@@ -522,14 +702,14 @@ main,
   height: 185px;
   overflow: hidden;
   border-radius: 9px;
-  background: var(--primary-light);
+  background: var(--purple-light);
 }
 
 .editor-cover.cover-placeholder {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--primary-dark);
+  color: var(--purple-dark);
   font-size: 40px;
 }
 
@@ -537,20 +717,22 @@ main,
 
 .editor-statistics {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
   gap: 10px;
   margin: 20px 0;
 }
 
 .editor-statistics span {
-  padding: 13px 10px;
+  padding: 13px 8px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 9px;
+
   background: var(--surface);
-  color: var(--text-secondary);
+  color: var(--muted);
+
+  font-size: 12px;
+  font-weight: 700;
   text-align: center;
-  font-size: 13px;
-  font-weight: 650;
 }
 
 /* Capítulos */
@@ -571,13 +753,15 @@ main,
 #chapterList {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 17px;
 }
 
 .hc-chapter-card {
   padding: 20px;
+
   border: 1px solid var(--border);
-  border-radius: var(--radius-large);
+  border-radius: var(--radius-lg);
+
   background: var(--surface);
   box-shadow: var(--shadow);
 }
@@ -592,8 +776,8 @@ main,
 }
 
 .chapter-editor-heading strong {
-  color: var(--primary-dark);
-  font-size: 17px;
+  color: var(--purple-dark);
+  font-size: 16px;
 }
 
 .chapter-actions {
@@ -604,18 +788,21 @@ main,
 
 .chapter-actions button {
   padding: 7px 10px;
+
   border: 1px solid var(--border);
   border-radius: 7px;
-  background: var(--surface-secondary);
+
+  background: var(--surface-soft);
   color: var(--text);
+
   font-size: 12px;
-  transition: var(--transition);
+  transition: .2s;
 }
 
 .chapter-actions button:hover {
-  border-color: var(--primary);
-  background: var(--primary-light);
-  color: var(--primary-dark);
+  background: var(--purple-light);
+  border-color: var(--purple);
+  color: var(--purple-dark);
 }
 
 .hc-chapter-card input,
@@ -624,13 +811,13 @@ main,
 }
 
 .hc-chapter-card textarea {
-  min-height: 240px;
-  font-family: Georgia, 'Times New Roman', serif;
+  min-height: 250px;
+  font-family: Georgia, "Times New Roman", serif;
   font-size: 16px;
   line-height: 1.8;
 }
 
-/* Rodapé do editor */
+/* Rodapé */
 
 .editor-footer {
   position: sticky;
@@ -643,7 +830,7 @@ main,
   gap: 12px;
 
   margin-top: 25px;
-  padding: 15px 18px;
+  padding: 14px 18px;
 
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -652,13 +839,11 @@ main,
 }
 
 #saveStatus {
-  color: var(--text-secondary);
+  color: var(--muted);
   font-size: 13px;
 }
 
-/* =========================================================
-   9. LEITOR
-========================================================= */
+/* 11. LEITOR */
 
 #reader {
   width: 100%;
@@ -671,7 +856,7 @@ main,
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 28px;
+  margin-bottom: 27px;
 }
 
 .reader-header button,
@@ -681,88 +866,94 @@ main,
   padding: 10px 16px;
   border: 0;
   border-radius: 9px;
-  background: var(--primary-light);
-  color: var(--primary-dark);
-  font-weight: 650;
-  transition: var(--transition);
+
+  background: var(--purple-light);
+  color: var(--purple-dark);
+  font-weight: 700;
+
+  transition: .2s;
 }
 
 .reader-header button:hover,
 .reader-navigation button:hover:not(:disabled),
 .reader-tools button:hover,
 .reader-comments button:hover {
-  background: var(--primary);
+  background: var(--purple);
   color: white;
 }
 
 .reader-story {
-  padding: 25px;
-  margin-bottom: 28px;
+  padding: 24px;
+  margin-bottom: 25px;
 
   border: 1px solid var(--border);
-  border-radius: var(--radius-large);
+  border-radius: var(--radius-lg);
   background: var(--surface);
+
   text-align: center;
 }
 
 .reader-cover {
   width: 130px;
   height: 195px;
-  margin: 0 auto 18px;
+  margin: 0 auto 17px;
   overflow: hidden;
   border-radius: 9px;
-  background: var(--primary-light);
+  background: var(--purple-light);
 }
 
 .reader-cover.cover-placeholder {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--primary-dark);
+  color: var(--purple-dark);
   font-size: 40px;
 }
 
 .reader-story h2 {
   margin: 0 0 5px;
-  font-size: 25px;
+  font-size: 24px;
 }
 
 .reader-story p {
-  color: var(--text-secondary);
+  color: var(--muted);
 }
 
 .reader-content {
-  padding: clamp(20px, 5vw, 55px);
+  padding: clamp(22px, 5vw, 55px);
+
   border: 1px solid var(--border);
-  border-radius: var(--radius-large);
+  border-radius: var(--radius-lg);
+
   background: var(--surface);
   box-shadow: var(--shadow);
 }
 
 .reader-content h2 {
   margin: 0 0 35px;
-  color: var(--primary-dark);
-  font-family: Georgia, 'Times New Roman', serif;
+
+  color: var(--purple-dark);
+  font-family: Georgia, serif;
   font-size: 27px;
   text-align: center;
 }
 
 .reader-text {
   color: var(--text);
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Georgia, "Times New Roman", serif;
   font-size: 18px;
   line-height: 2;
   overflow-wrap: anywhere;
-  white-space: normal;
 }
 
 .reader-navigation {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin: 22px 0;
-  padding: 15px;
+  gap: 10px;
+
+  margin: 20px 0;
+  padding: 14px;
 
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -770,20 +961,21 @@ main,
 }
 
 .reader-navigation span {
-  color: var(--text-secondary);
+  color: var(--muted);
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 700;
 }
 
 .reader-tools {
-  margin: 20px 0;
+  margin: 18px 0;
 }
 
 .reader-comments {
   padding: 22px;
   margin-top: 25px;
+
   border: 1px solid var(--border);
-  border-radius: var(--radius-large);
+  border-radius: var(--radius-lg);
   background: var(--surface);
 }
 
@@ -802,23 +994,23 @@ main,
   border-radius: 9px;
   outline: none;
 
-  background: var(--background);
+  background: var(--bg);
   color: var(--text);
 }
 
 #commentInput:focus {
-  border-color: var(--primary);
+  border-color: var(--purple);
 }
 
 .reader-comment {
   padding: 13px;
   margin-bottom: 10px;
   border-radius: 9px;
-  background: var(--background);
+  background: var(--bg);
 }
 
 .reader-comment strong {
-  color: var(--primary-dark);
+  color: var(--purple-dark);
 }
 
 .reader-comment p {
@@ -826,9 +1018,7 @@ main,
   overflow-wrap: anywhere;
 }
 
-/* =========================================================
-   10. ESTANTES
-========================================================= */
+/* 12. ESTANTES */
 
 #shelfView {
   width: 100%;
@@ -853,19 +1043,20 @@ main,
   padding: 9px 14px;
   border: 0;
   border-radius: 8px;
-  background: var(--primary);
+  background: var(--purple);
   color: white;
-  font-weight: 650;
+  font-weight: 700;
 }
 
 .shelves-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 18px;
+  gap: 17px;
 }
 
 .shelf-card {
   padding: 20px;
+
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
@@ -874,11 +1065,11 @@ main,
 
 .shelf-card h3 {
   margin-top: 0;
-  color: var(--primary-dark);
+  color: var(--purple-dark);
 }
 
 .shelf-card p {
-  color: var(--text-secondary);
+  color: var(--muted);
 }
 
 .shelf-card button {
@@ -886,7 +1077,7 @@ main,
 }
 
 .shelf-card [data-delete-shelf] {
-  background: #fbe8eb;
+  background: #fbe9ed;
   color: var(--danger);
 }
 
@@ -895,20 +1086,44 @@ main,
   margin-bottom: 18px;
   border: 0;
   border-radius: 8px;
-  background: var(--primary-light);
-  color: var(--primary-dark);
+  background: var(--purple-light);
+  color: var(--purple-dark);
 }
 
-/* =========================================================
-   11. MODAL DE AUTENTICAÇÃO
-========================================================= */
+/* 13. LOGIN E CADASTRO */
 
 .hc-auth-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 18px;
+  background: rgba(25, 13, 38, .68);
   backdrop-filter: blur(5px);
 }
 
 .hc-auth-box {
-  animation: authAppear 0.25s ease;
+  width: min(440px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+
+  padding: 28px;
+
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--text);
+
+  box-shadow: 0 15px 55px rgba(0,0,0,.25);
+  animation: authAppear .25s ease;
+}
+
+.hc-auth-box h2 {
+  margin-top: 0;
+  color: var(--purple-dark);
 }
 
 .hc-auth-box form {
@@ -924,26 +1139,52 @@ main,
 
 .hc-auth-box input,
 .hc-auth-box select {
-  box-sizing: border-box;
+  width: 100%;
+  padding: 12px;
+  margin: 7px 0 14px;
+
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  outline: none;
+
+  background: var(--bg);
+  color: var(--text);
+}
+
+.hc-auth-box input:focus,
+.hc-auth-box select:focus {
+  border-color: var(--purple);
+}
+
+.hc-auth-box button {
+  border: 0;
+  border-radius: 9px;
+  padding: 11px 16px;
+  margin: 4px;
+  cursor: pointer;
+}
+
+.hc-auth-primary {
+  width: 100%;
+  background: var(--purple) !important;
+  color: white !important;
+  font-weight: 700;
+}
+
+.hc-auth-secondary {
+  background: var(--purple-light);
+  color: var(--purple-dark);
+}
+
+.hc-auth-error {
+  color: var(--danger);
+  font-size: 13px;
 }
 
 .hc-birthday {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 7px;
-}
-
-.hc-birthday select {
-  min-width: 0;
-}
-
-.hc-auth-box button {
-  transition: var(--transition);
-}
-
-.hc-auth-box button:hover {
-  filter: brightness(0.96);
-  transform: translateY(-1px);
 }
 
 @keyframes authAppear {
@@ -957,11 +1198,9 @@ main,
   }
 }
 
-/* =========================================================
-   12. NOTIFICAÇÕES
-========================================================= */
+/* 14. NOTIFICAÇÕES */
 
-#toast {
+.toast {
   position: fixed;
   left: 50%;
   bottom: 25px;
@@ -971,58 +1210,63 @@ main,
   padding: 13px 20px;
 
   border-radius: 10px;
-  background: #30283a;
+  background: #302332;
   color: white;
-  box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+
+  box-shadow: 0 5px 20px rgba(0,0,0,.2);
 
   opacity: 0;
   visibility: hidden;
   transform: translate(-50%, 15px);
 
-  transition: 0.25s ease;
+  transition: .25s;
   text-align: center;
 }
 
-#toast.show {
+.toast.show {
   opacity: 1;
   visibility: visible;
   transform: translate(-50%, 0);
 }
 
-/* =========================================================
-   13. MODO ESCURO
-========================================================= */
+/* 15. MODO ESCURO */
 
 body.dark {
-  --background: #17131d;
+  --bg: #17131d;
   --surface: #211b29;
-  --surface-secondary: #30263a;
+  --surface-soft: #30263a;
 
   --text: #f0eaf5;
-  --text-secondary: #b9adbf;
+  --muted: #b9adbf;
   --border: #403449;
 
-  --primary: #a77bd4;
-  --primary-dark: #c5a2e8;
-  --primary-light: #3b2c4d;
-  --primary-soft: #2b2135;
+  --purple: #a77bd4;
+  --purple-dark: #c5a2e8;
+  --purple-light: #3b2c4d;
+  --purple-pale: #2b2135;
 
-  --shadow: 0 4px 18px rgba(0,0,0,0.2);
-  --shadow-hover: 0 9px 25px rgba(0,0,0,0.3);
+  --shadow: 0 4px 18px rgba(0,0,0,.2);
+  --shadow-hover: 0 9px 25px rgba(0,0,0,.3);
 }
 
 body.dark .topbar,
 body.dark .sidebar {
-  background: #211b29;
+  background: var(--surface);
 }
 
-body.dark .topbar h1,
-body.dark .topbar .logo,
-body.dark .story-info h3,
-body.dark #content h2,
-body.dark #content h3,
-body.dark #shelfView h2 {
+body.dark .brand {
   color: var(--text);
+}
+
+body.dark .hero {
+  background: linear-gradient(115deg, #35204f, #59367d, #75529c);
+}
+
+body.dark .reader-content h2,
+body.dark .chapter-editor-heading strong,
+body.dark .reader-comment strong,
+body.dark .shelf-card h3 {
+  color: var(--purple-dark);
 }
 
 body.dark .cover-placeholder {
@@ -1034,123 +1278,160 @@ body.dark .shelf-card [data-delete-shelf] {
   color: #ffabb6;
 }
 
-body.dark .reader-content h2,
-body.dark .chapter-editor-heading strong,
-body.dark .reader-comment strong {
-  color: #c5a2e8;
-}
-
 body.dark #toast {
   background: #f0eaf5;
   color: #211b29;
 }
 
-/* =========================================================
-   14. RESPONSIVIDADE — TABLETS
-========================================================= */
+/* 16. TABLETS */
 
-@media (max-width: 900px) {
+@media (max-width: 950px) {
   :root {
-    --sidebar-width: 190px;
+    --sidebar: 205px;
   }
 
-  main,
-  .main-content {
-    padding: 22px;
+  main {
+    padding: 25px;
   }
 
+  .hero {
+    padding: 35px;
+  }
+
+  .hero-art {
+    margin-right: 0;
+    transform: scale(.85);
+    transform-origin: center right;
+  }
+
+  .book-grid,
   #storyGrid,
   #continueGrid,
   .shelf-stories {
     grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
     gap: 16px;
   }
-
-  #hero {
-    padding: 30px;
-  }
 }
 
-/* =========================================================
-   15. RESPONSIVIDADE — CELULARES
-========================================================= */
+/* 17. CELULARES */
 
 @media (max-width: 650px) {
+  :root {
+    --topbar: 60px;
+  }
+
   .topbar {
-    height: 60px;
-    padding: 0 12px;
-    gap: 7px;
+    height: var(--topbar);
+    padding: 0 13px;
   }
 
-  .topbar h1,
-  .topbar .logo {
-    font-size: 18px;
+  .brand {
+    font-size: 17px;
+    gap: 8px;
   }
 
-  .topbar button {
-    padding: 8px 10px;
-    font-size: 12px;
+  .brand-mark {
+    width: 32px;
+    height: 32px;
+    font-size: 21px;
   }
 
-  body > .app,
-  .app-layout {
+  .icon-btn {
+    width: 35px;
+    height: 35px;
+  }
+
+  .layout {
+    display: flex;
     flex-direction: column;
   }
 
   .sidebar {
     position: sticky;
-    top: 60px;
-    z-index: 90;
+    top: var(--topbar);
+    z-index: 900;
 
-    display: flex;
     width: 100%;
     min-width: 0;
-    gap: 5px;
+    height: auto;
 
-    padding: 8px;
+    flex-direction: row;
+    gap: 4px;
+
+    padding: 7px;
+
     overflow-x: auto;
-
     border-right: 0;
     border-bottom: 1px solid var(--border);
   }
 
-  .sidebar .nav {
+  .nav {
     flex: 1;
     justify-content: center;
-    width: auto;
+    gap: 6px;
+
     min-width: max-content;
-    margin: 0;
-    padding: 10px 12px;
+    min-height: 42px;
+
+    padding: 8px 11px;
     font-size: 12px;
   }
 
-  main,
-  .main-content {
+  .side-note {
+    display: none;
+  }
+
+  main {
     width: 100%;
-    padding: 16px;
+    padding: 17px 14px 35px;
   }
 
-  #hero {
-    min-height: 180px;
-    padding: 25px 20px;
-    margin-bottom: 22px;
+  .hero {
+    min-height: 225px;
+    padding: 27px 21px;
+    margin-bottom: 25px;
   }
 
-  #hero h1,
-  #hero h2 {
-    font-size: 26px;
+  .hero h1 {
+    font-size: 31px;
   }
 
-  #searchArea {
+  .hero > div:first-child {
+    max-width: 100%;
+  }
+
+  .hero-art {
+    position: absolute;
+    right: -78px;
+    bottom: -40px;
+    opacity: .24;
+    transform: scale(.8);
+  }
+
+  .hero p:not(.eyebrow) {
+    max-width: 85%;
+    font-size: 13px;
+  }
+
+  .search-row {
     flex-direction: column;
     gap: 9px;
   }
 
-  #searchInput,
   #genreFilter {
     width: 100%;
+    min-height: 43px;
   }
 
+  .section-heading {
+    margin-top: 25px;
+  }
+
+  .section-heading h2 {
+    font-size: 20px;
+  }
+
+  .book-grid,
   #storyGrid,
   #continueGrid,
   .shelf-stories {
@@ -1167,7 +1448,7 @@ body.dark #toast {
   }
 
   .story-info p {
-    font-size: 12px;
+    font-size: 11px;
   }
 
   .editor-header {
@@ -1182,7 +1463,7 @@ body.dark #toast {
 
   .editor-fields,
   .hc-chapter-card {
-    padding: 15px;
+    padding: 14px;
   }
 
   .chapters-header {
@@ -1203,13 +1484,17 @@ body.dark #toast {
     flex: 1;
   }
 
+  .hc-chapter-card textarea {
+    min-height: 210px;
+  }
+
   .editor-footer {
     bottom: 0;
-    padding: 11px;
+    padding: 10px;
   }
 
   .editor-footer button {
-    padding: 9px 12px;
+    padding: 9px 11px;
     font-size: 12px;
   }
 
@@ -1245,7 +1530,7 @@ body.dark #toast {
   }
 
   .reader-navigation button {
-    padding: 9px 11px;
+    padding: 9px;
     font-size: 12px;
   }
 
@@ -1261,40 +1546,38 @@ body.dark #toast {
   .shelves-list {
     grid-template-columns: 1fr;
   }
+
+  .hc-auth-box {
+    padding: 22px;
+  }
 }
 
-/* =========================================================
-   16. CELULARES PEQUENOS
-========================================================= */
+/* 18. CELULARES PEQUENOS */
 
 @media (max-width: 380px) {
-  .topbar h1,
-  .topbar .logo {
-    font-size: 16px;
+  .brand {
+    font-size: 15px;
   }
 
   .topbar {
     padding: 0 8px;
   }
 
-  .topbar button {
-    padding: 7px;
+  main {
+    padding: 13px 10px;
+  }
+
+  .nav {
+    padding: 8px;
     font-size: 11px;
-  }
-
-  main,
-  .main-content {
-    padding: 12px;
-  }
-
-  #storyGrid,
-  #continueGrid,
-  .shelf-stories {
-    gap: 9px;
   }
 
   .story-info h3 {
     font-size: 12px;
+  }
+
+  .hero h1 {
+    font-size: 27px;
   }
 
   .reader-text {
@@ -1302,15 +1585,13 @@ body.dark #toast {
   }
 }
 
-/* =========================================================
-   17. ACESSIBILIDADE E IMPRESSÃO
-========================================================= */
+/* 19. ACESSIBILIDADE */
 
 button:focus-visible,
 input:focus-visible,
-textarea:focus-visible,
-select:focus-visible {
-  outline: 3px solid rgba(128,82,184,0.35);
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid rgba(124,58,237,.35);
   outline-offset: 2px;
 }
 
@@ -1319,10 +1600,12 @@ select:focus-visible {
   *::before,
   *::after {
     scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
   }
 }
+
+/* 20. IMPRESSÃO */
 
 @media print {
   .topbar,
