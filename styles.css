@@ -1,616 +1,1346 @@
 
-/* ==========================================
-   HISTÓRIA CONTADA
-   EDITOR AVANÇADO — ROXO / LAVANDA / LILÁS
-========================================== */
+/* =========================================================
+   HISTÓRIA CONTADA — STYLES.CSS
+   Identidade visual: roxo, leitura e escrita
+========================================================= */
+
+/* =========================================================
+   1. VARIÁVEIS E RESET
+========================================================= */
 
 :root {
-    --hc-primary: #8052b8;
-    --hc-primary-dark: #60358f;
-    --hc-primary-light: #a77bd4;
-    --hc-lavender: #eee5f8;
-    --hc-lilac: #d9c5ef;
-    --hc-background: #faf7fd;
-    --hc-card: #ffffff;
-    --hc-border: #e6d9f1;
-    --hc-text: #352642;
-    --hc-muted: #887b96;
-    --hc-success: #549b78;
-    --hc-warning: #c49342;
-    --hc-error: #c75c75;
+  --primary: #8052b8;
+  --primary-dark: #60358f;
+  --primary-light: #eee5f8;
+  --primary-soft: #f7f2fc;
+
+  --background: #f8f7fa;
+  --surface: #ffffff;
+  --surface-secondary: #f1eef5;
+
+  --text: #30283a;
+  --text-secondary: #776e80;
+  --border: #e7e0ed;
+
+  --success: #23845b;
+  --danger: #c44252;
+
+  --shadow: 0 4px 18px rgba(45, 25, 65, 0.07);
+  --shadow-hover: 0 9px 25px rgba(45, 25, 65, 0.13);
+
+  --radius: 12px;
+  --radius-large: 18px;
+
+  --sidebar-width: 235px;
+  --transition: 0.2s ease;
 }
 
-/* ==========================================
-   BASE DO EDITOR
-========================================== */
-
-.hc-manager {
-    width: min(100%, 1000px);
-    margin: 35px auto 0;
-    padding: 20px 18px 60px;
-    color: var(--hc-text);
-    box-sizing: border-box;
+* {
+  box-sizing: border-box;
 }
 
-.hc-manager *,
-.hc-manager *::before,
-.hc-manager *::after {
-    box-sizing: border-box;
+html {
+  scroll-behavior: smooth;
 }
 
-.hc-manager-heading {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 14px;
-    margin-bottom: 20px;
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--background);
+  color: var(--text);
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  transition:
+    background var(--transition),
+    color var(--transition);
 }
 
-.hc-manager-heading h1,
-.hc-manager-heading h2 {
-    margin: 0;
-    color: var(--hc-primary-dark);
+button,
+input,
+textarea,
+select {
+  font: inherit;
 }
 
-.hc-manager-heading p {
-    margin: 7px 0 0;
-    color: var(--hc-muted);
-    font-size: 14px;
+button {
+  cursor: pointer;
 }
 
-.hc-back {
-    padding: 9px 15px;
-    border: 1px solid var(--hc-border);
-    border-radius: 9px;
-    background: var(--hc-card);
-    color: var(--hc-primary-dark);
-    cursor: pointer;
-    font-weight: 600;
-    transition: .2s;
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
 }
 
-.hc-back:hover {
-    background: var(--hc-lavender);
+img {
+  max-width: 100%;
 }
 
-/* ==========================================
-   FORMULÁRIO DA HISTÓRIA
-========================================== */
-
-.hc-manager-form {
-    display: flex;
-    flex-direction: column;
-    gap: 11px;
-    padding: 22px;
-    margin-bottom: 30px;
-    border: 1px solid var(--hc-border);
-    border-radius: 15px;
-    background: var(--hc-card);
+.hidden {
+  display: none !important;
 }
 
-.hc-manager-form label,
-.hc-chapter-content > label {
-    margin-top: 9px;
-    color: var(--hc-primary-dark);
-    font-size: 14px;
-    font-weight: 700;
+a {
+  color: var(--primary);
+  text-decoration: none;
 }
 
-.hc-manager-form input,
-.hc-manager-form textarea,
-.hc-chapter-content input,
-.hc-chapter-content textarea {
-    display: block;
-    width: 100%;
-    padding: 13px;
-    border: 1px solid var(--hc-border);
-    border-radius: 9px;
-    background: var(--hc-background);
-    color: var(--hc-text);
-    font: inherit;
-    outline: none;
-    transition: border .2s, box-shadow .2s;
+/* =========================================================
+   2. BARRA SUPERIOR
+========================================================= */
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  height: 68px;
+  padding: 0 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.025);
 }
 
-.hc-manager-form textarea {
-    min-height: 110px;
-    resize: vertical;
+.topbar h1,
+.topbar .logo {
+  margin: 0;
+  color: var(--primary-dark);
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: -0.7px;
 }
 
-.hc-manager-form input:focus,
-.hc-manager-form textarea:focus,
-.hc-chapter-content input:focus,
-.hc-chapter-content textarea:focus {
-    border-color: var(--hc-primary);
-    box-shadow: 0 0 0 3px rgba(128, 82, 184, .12);
+.topbar button {
+  border: 0;
+  border-radius: 9px;
+  padding: 9px 14px;
+  background: var(--primary-light);
+  color: var(--primary-dark);
+  font-weight: 600;
+  transition: var(--transition);
 }
 
-/* ==========================================
-   CAPA DA HISTÓRIA
-========================================== */
-
-.hc-cover-editor {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
+.topbar button:hover {
+  background: var(--primary);
+  color: white;
 }
 
-#hcCoverPreview {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 130px;
-    height: 180px;
-    overflow: hidden;
-    border: 1px solid var(--hc-border);
-    border-radius: 10px;
-    background: var(--hc-lavender);
+.hc-account-button {
+  background: var(--primary) !important;
+  color: white !important;
+  border-radius: 30px !important;
+  padding: 9px 18px !important;
 }
 
-#hcCoverPreview img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+/* =========================================================
+   3. ESTRUTURA PRINCIPAL E MENU
+========================================================= */
+
+body > .app,
+.app-layout {
+  display: flex;
+  min-height: calc(100vh - 68px);
 }
 
-.hc-cover-placeholder {
-    color: var(--hc-muted);
-    font-size: 13px;
+.sidebar {
+  width: var(--sidebar-width);
+  min-width: var(--sidebar-width);
+  padding: 26px 16px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
 }
 
-.hc-cover-editor button {
-    padding: 9px 13px;
-    border: 1px solid var(--hc-border);
-    border-radius: 8px;
-    background: var(--hc-card);
-    color: var(--hc-primary-dark);
-    cursor: pointer;
+.sidebar .nav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 13px 15px;
+
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-secondary);
+  text-align: left;
+  font-weight: 600;
+
+  transition: var(--transition);
 }
 
-/* ==========================================
-   GERENCIAMENTO DE CAPÍTULOS
-========================================== */
-
-.hc-chapter-section {
-    margin-top: 30px;
+.sidebar .nav:hover {
+  background: var(--primary-soft);
+  color: var(--primary-dark);
 }
 
-.hc-chapter-heading {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 15px;
-    margin-bottom: 20px;
+.sidebar .nav.active {
+  background: var(--primary-light);
+  color: var(--primary-dark);
 }
 
-.hc-chapter-heading h2 {
-    margin: 0 0 6px;
-    color: var(--hc-primary-dark);
+main,
+.main-content {
+  flex: 1;
+  min-width: 0;
+  padding: 30px;
 }
 
-.hc-chapter-heading p {
-    margin: 0;
-    color: var(--hc-muted);
-    font-size: 14px;
+/* =========================================================
+   4. DESTAQUE INICIAL
+========================================================= */
+
+#hero {
+  position: relative;
+  overflow: hidden;
+  min-height: 210px;
+  padding: 38px;
+  margin-bottom: 30px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+
+  border-radius: var(--radius-large);
+  background: linear-gradient(120deg, #60358f, #9363c5);
+  color: white;
+  box-shadow: var(--shadow);
 }
 
-.hc-primary-button {
-    padding: 12px 19px;
-    border: 1px solid var(--hc-primary);
-    border-radius: 10px;
-    background: var(--hc-primary);
-    color: #fff;
-    font-weight: 700;
-    cursor: pointer;
-    transition: .2s;
+#hero h1,
+#hero h2 {
+  max-width: 600px;
+  margin: 0 0 10px;
+  font-size: clamp(25px, 4vw, 36px);
+  line-height: 1.2;
 }
 
-.hc-primary-button:hover {
-    border-color: var(--hc-primary-dark);
-    background: var(--hc-primary-dark);
+#hero p {
+  max-width: 580px;
+  margin: 0 0 20px;
+  color: rgba(255,255,255,0.88);
 }
 
-/* ==========================================
-   ESTATÍSTICAS
-========================================== */
-
-.hc-manager-stats {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px;
-    margin: 20px 0;
+#hero button {
+  padding: 12px 22px;
+  border: 0;
+  border-radius: 9px;
+  background: white;
+  color: var(--primary-dark);
+  font-weight: 700;
+  transition: var(--transition);
 }
 
-.hc-stat {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    min-width: 0;
-    padding: 16px;
-    border: 1px solid var(--hc-border);
-    border-radius: 12px;
-    background: var(--hc-lavender);
+#hero button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 15px rgba(0,0,0,0.15);
 }
 
-.hc-stat strong {
-    color: var(--hc-primary-dark);
-    font-size: 23px;
+/* =========================================================
+   5. PESQUISA E FILTROS
+========================================================= */
+
+#searchArea {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 28px;
 }
 
-.hc-stat span {
-    color: var(--hc-muted);
-    font-size: 12px;
+#searchInput,
+#genreFilter {
+  min-height: 45px;
+  padding: 10px 14px;
+
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  outline: none;
+
+  background: var(--surface);
+  color: var(--text);
+  transition: var(--transition);
 }
 
-/* ==========================================
-   SALVAMENTO AUTOMÁTICO
-========================================== */
-
-.hc-save-status {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    padding: 12px 14px;
-    margin: 15px 0;
-    border: 1px solid var(--hc-border);
-    border-radius: 9px;
-    background: var(--hc-lavender);
-    color: var(--hc-primary-dark);
-    font-size: 13px;
+#searchInput {
+  flex: 1;
+  min-width: 0;
 }
 
-.hc-save-dot {
-    flex: 0 0 9px;
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: var(--hc-muted);
+#genreFilter {
+  min-width: 190px;
 }
 
-.hc-save-status.pending .hc-save-dot,
-.hc-save-status.saving .hc-save-dot {
-    background: var(--hc-warning);
-    box-shadow: 0 0 0 4px rgba(196, 147, 66, .13);
+#searchInput:focus,
+#genreFilter:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(128,82,184,0.12);
 }
 
-.hc-save-status.saved .hc-save-dot {
-    background: var(--hc-success);
-    box-shadow: 0 0 0 4px rgba(84, 155, 120, .13);
+/* =========================================================
+   6. SEÇÕES E TÍTULOS
+========================================================= */
+
+#content h2,
+#content h3,
+#shelfView h2 {
+  color: var(--text);
 }
 
-.hc-save-status.error .hc-save-dot {
-    background: var(--hc-error);
-    box-shadow: 0 0 0 4px rgba(199, 92, 117, .13);
+.section-title,
+#content > h2 {
+  margin: 25px 0 18px;
+  font-size: 22px;
+  font-weight: 750;
 }
 
-/* ==========================================
-   CARTÕES DOS CAPÍTULOS
-========================================== */
+/* =========================================================
+   7. BIBLIOTECA E CARTÕES
+========================================================= */
+
+#storyGrid,
+#continueGrid,
+.shelf-stories {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+  gap: 24px;
+}
+
+.story-card {
+  min-width: 0;
+  overflow: hidden;
+  cursor: pointer;
+
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+
+  transition:
+    transform var(--transition),
+    box-shadow var(--transition),
+    border-color var(--transition);
+}
+
+.story-card:hover {
+  transform: translateY(-5px);
+  box-shadow: var(--shadow-hover);
+  border-color: #cbb4e3;
+}
+
+.cover {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  background: linear-gradient(145deg, #8052b8, #c1a1df);
+}
+
+.cover img,
+.editor-cover img,
+.reader-cover img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.cover-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255,255,255,0.9);
+  font-size: 55px;
+  background:
+    radial-gradient(circle at top right, #b18bd8, transparent 55%),
+    linear-gradient(145deg, #60358f, #9363c5);
+}
+
+.story-info {
+  padding: 12px;
+}
+
+.story-info h3 {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+
+  margin: 0 0 5px;
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.story-info p {
+  overflow: hidden;
+  margin: 0 0 7px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.story-info span {
+  display: inline-block;
+  margin-bottom: 7px;
+  padding: 3px 8px;
+
+  border-radius: 20px;
+  background: var(--primary-light);
+  color: var(--primary-dark);
+  font-size: 11px;
+}
+
+.story-info small {
+  display: block;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.empty-message {
+  grid-column: 1 / -1;
+  padding: 35px 15px;
+  color: var(--text-secondary);
+  text-align: center;
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+}
+
+/* =========================================================
+   8. EDITOR DE HISTÓRIAS
+========================================================= */
+
+#editor {
+  width: 100%;
+  max-width: 1050px;
+  margin: 0 auto;
+  padding-bottom: 40px;
+}
+
+.editor-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+
+  margin-bottom: 25px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.editor-header h2 {
+  margin: 0;
+  font-size: 23px;
+}
+
+.editor-header button,
+.editor-footer button,
+#addChapter {
+  padding: 10px 17px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--primary);
+  color: white;
+  font-weight: 650;
+  transition: var(--transition);
+}
+
+.editor-header button:hover,
+.editor-footer button:hover,
+#addChapter:hover {
+  background: var(--primary-dark);
+}
+
+#editorBack {
+  background: var(--surface-secondary);
+  color: var(--text);
+}
+
+.editor-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 24px;
+
+  border: 1px solid var(--border);
+  border-radius: var(--radius-large);
+  background: var(--surface);
+}
+
+.editor-fields label {
+  margin-top: 8px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.editor-fields input,
+.editor-fields textarea,
+.hc-chapter-card input,
+.hc-chapter-card textarea,
+.hc-chapter-card select {
+  width: 100%;
+  padding: 12px 14px;
+
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  outline: none;
+
+  background: var(--background);
+  color: var(--text);
+  transition: var(--transition);
+}
+
+.editor-fields input:focus,
+.editor-fields textarea:focus,
+.hc-chapter-card input:focus,
+.hc-chapter-card textarea:focus,
+.hc-chapter-card select:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(128,82,184,0.10);
+}
+
+.editor-fields textarea,
+.hc-chapter-card textarea {
+  resize: vertical;
+  line-height: 1.7;
+}
+
+#storyCover {
+  padding: 10px;
+}
+
+#coverPreview {
+  margin-top: 8px;
+}
+
+.editor-cover {
+  width: 125px;
+  height: 185px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--primary-light);
+}
+
+.editor-cover.cover-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--primary-dark);
+  font-size: 40px;
+}
+
+/* Estatísticas */
+
+.editor-statistics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+  gap: 10px;
+  margin: 20px 0;
+}
+
+.editor-statistics span {
+  padding: 13px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text-secondary);
+  text-align: center;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+/* Capítulos */
+
+.chapters-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 28px 0 16px;
+}
+
+.chapters-header h3 {
+  margin: 0;
+  font-size: 21px;
+}
+
+#chapterList {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
 
 .hc-chapter-card {
-    margin-bottom: 20px;
-    overflow: hidden;
-    border: 1px solid var(--hc-border);
-    border-radius: 13px;
-    background: var(--hc-card);
-    box-shadow: 0 3px 12px rgba(93, 54, 130, .05);
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-large);
+  background: var(--surface);
+  box-shadow: var(--shadow);
 }
 
-.hc-chapter-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12px;
-    padding: 15px 18px;
-    background: var(--hc-lavender);
+.chapter-editor-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 15px;
 }
 
-.hc-chapter-top > div:first-child {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
+.chapter-editor-heading strong {
+  color: var(--primary-dark);
+  font-size: 17px;
 }
 
-.hc-chapter-number {
-    color: var(--hc-primary);
-    font-size: 12px;
-    font-weight: 800;
-    letter-spacing: 1px;
+.chapter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
-.hc-chapter-words {
-    color: var(--hc-muted);
-    font-size: 12px;
+.chapter-actions button {
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface-secondary);
+  color: var(--text);
+  font-size: 12px;
+  transition: var(--transition);
 }
 
-/* ==========================================
-   BOTÕES DE AÇÃO DOS CAPÍTULOS
-========================================== */
-
-.hc-chapter-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+.chapter-actions button:hover {
+  border-color: var(--primary);
+  background: var(--primary-light);
+  color: var(--primary-dark);
 }
 
-.hc-chapter-actions button {
-    min-width: 36px;
-    min-height: 34px;
-    padding: 7px 10px;
-    border: 1px solid var(--hc-border);
-    border-radius: 8px;
-    background: var(--hc-card);
-    color: var(--hc-primary-dark);
-    cursor: pointer;
-    font-size: 12px;
-    transition: .2s;
+.hc-chapter-card input,
+.hc-chapter-card select {
+  margin-bottom: 12px;
 }
 
-.hc-chapter-actions button:hover {
-    border-color: var(--hc-primary);
-    background: var(--hc-primary);
-    color: #fff;
+.hc-chapter-card textarea {
+  min-height: 240px;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 16px;
+  line-height: 1.8;
 }
 
-/* ==========================================
-   CONTEÚDO DOS CAPÍTULOS
-========================================== */
+/* Rodapé do editor */
 
-.hc-chapter-content {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding: 20px;
+.editor-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+
+  margin-top: 25px;
+  padding: 15px 18px;
+
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
 }
 
-.hc-chapter-content input {
-    margin-bottom: 8px;
+#saveStatus {
+  color: var(--text-secondary);
+  font-size: 13px;
 }
 
-.hc-chapter-content textarea {
-    display: block;
-    width: 100%;
-    min-height: 480px;
-    margin-top: 5px;
-    padding: 22px;
-    resize: vertical;
-    border: 1px solid var(--hc-border);
-    border-radius: 10px;
-    background: #fdfbff;
-    color: var(--hc-text);
-    font-family: Georgia, serif;
-    font-size: 17px;
-    line-height: 1.9;
+/* =========================================================
+   9. LEITOR
+========================================================= */
+
+#reader {
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+  padding-bottom: 45px;
 }
 
-.hc-chapter-content textarea:focus {
-    border-color: var(--hc-primary);
-    box-shadow: 0 0 0 3px rgba(128, 82, 184, .12);
+.reader-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 28px;
 }
 
-/* ==========================================
-   CONTADORES E STATUS DOS CAPÍTULOS
-========================================== */
-
-.hc-chapter-toolbar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12px;
-    padding-top: 10px;
-    color: var(--hc-muted);
-    font-size: 12px;
+.reader-header button,
+.reader-navigation button,
+.reader-tools button,
+.reader-comments button {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--primary-light);
+  color: var(--primary-dark);
+  font-weight: 650;
+  transition: var(--transition);
 }
 
-.hc-chapter-toolbar strong {
-    color: var(--hc-primary-dark);
+.reader-header button:hover,
+.reader-navigation button:hover:not(:disabled),
+.reader-tools button:hover,
+.reader-comments button:hover {
+  background: var(--primary);
+  color: white;
 }
 
-.hc-chapter-status {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--hc-primary-dark);
-    font-weight: 600;
+.reader-story {
+  padding: 25px;
+  margin-bottom: 28px;
+
+  border: 1px solid var(--border);
+  border-radius: var(--radius-large);
+  background: var(--surface);
+  text-align: center;
 }
 
-.hc-chapter-status select {
-    padding: 8px 10px;
-    border: 1px solid var(--hc-border);
-    border-radius: 8px;
-    background: var(--hc-background);
-    color: var(--hc-text);
-    cursor: pointer;
+.reader-cover {
+  width: 130px;
+  height: 195px;
+  margin: 0 auto 18px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--primary-light);
 }
 
-/* ==========================================
-   RODAPÉ DO EDITOR
-========================================== */
-
-.hc-editor-footer {
-    display: flex;
-    justify-content: flex-end;
-    flex-wrap: wrap;
-    gap: 10px;
-    padding-top: 25px;
+.reader-cover.cover-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--primary-dark);
+  font-size: 40px;
 }
 
-.hc-editor-footer button {
-    padding: 11px 17px;
-    border: 1px solid var(--hc-border);
-    border-radius: 9px;
-    background: var(--hc-card);
-    color: var(--hc-primary-dark);
-    cursor: pointer;
-    font-weight: 600;
+.reader-story h2 {
+  margin: 0 0 5px;
+  font-size: 25px;
 }
 
-.hc-editor-footer .hc-primary-button {
-    border-color: var(--hc-primary);
-    background: var(--hc-primary);
-    color: #fff;
+.reader-story p {
+  color: var(--text-secondary);
 }
 
-/* ==========================================
-   ESTADO VAZIO
-========================================== */
-
-.hc-empty {
-    padding: 45px 20px;
-    border: 1px dashed var(--hc-lilac);
-    border-radius: 12px;
-    background: var(--hc-background);
-    text-align: center;
+.reader-content {
+  padding: clamp(20px, 5vw, 55px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-large);
+  background: var(--surface);
+  box-shadow: var(--shadow);
 }
 
-.hc-empty h3 {
-    color: var(--hc-primary-dark);
+.reader-content h2 {
+  margin: 0 0 35px;
+  color: var(--primary-dark);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 27px;
+  text-align: center;
 }
 
-/* ==========================================
-   MODO ESCURO
-========================================== */
+.reader-text {
+  color: var(--text);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 18px;
+  line-height: 2;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.reader-navigation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 22px 0;
+  padding: 15px;
+
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.reader-navigation span {
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.reader-tools {
+  margin: 20px 0;
+}
+
+.reader-comments {
+  padding: 22px;
+  margin-top: 25px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-large);
+  background: var(--surface);
+}
+
+.reader-comments h3 {
+  margin-top: 0;
+}
+
+#commentInput {
+  width: 100%;
+  min-height: 100px;
+  margin: 12px 0;
+  padding: 12px;
+
+  resize: vertical;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  outline: none;
+
+  background: var(--background);
+  color: var(--text);
+}
+
+#commentInput:focus {
+  border-color: var(--primary);
+}
+
+.reader-comment {
+  padding: 13px;
+  margin-bottom: 10px;
+  border-radius: 9px;
+  background: var(--background);
+}
+
+.reader-comment strong {
+  color: var(--primary-dark);
+}
+
+.reader-comment p {
+  margin-bottom: 0;
+  overflow-wrap: anywhere;
+}
+
+/* =========================================================
+   10. ESTANTES
+========================================================= */
+
+#shelfView {
+  width: 100%;
+  min-width: 0;
+}
+
+.shelves-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.shelves-header h2 {
+  margin: 0;
+}
+
+.shelves-header button,
+.shelf-card button,
+#addToShelf {
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--primary);
+  color: white;
+  font-weight: 650;
+}
+
+.shelves-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 18px;
+}
+
+.shelf-card {
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.shelf-card h3 {
+  margin-top: 0;
+  color: var(--primary-dark);
+}
+
+.shelf-card p {
+  color: var(--text-secondary);
+}
+
+.shelf-card button {
+  margin: 5px 4px 0 0;
+}
+
+.shelf-card [data-delete-shelf] {
+  background: #fbe8eb;
+  color: var(--danger);
+}
+
+#backShelves {
+  padding: 9px 14px;
+  margin-bottom: 18px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--primary-light);
+  color: var(--primary-dark);
+}
+
+/* =========================================================
+   11. MODAL DE AUTENTICAÇÃO
+========================================================= */
+
+.hc-auth-overlay {
+  backdrop-filter: blur(5px);
+}
+
+.hc-auth-box {
+  animation: authAppear 0.25s ease;
+}
+
+.hc-auth-box form {
+  display: flex;
+  flex-direction: column;
+}
+
+.hc-auth-box label {
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.hc-auth-box input,
+.hc-auth-box select {
+  box-sizing: border-box;
+}
+
+.hc-birthday {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+
+.hc-birthday select {
+  min-width: 0;
+}
+
+.hc-auth-box button {
+  transition: var(--transition);
+}
+
+.hc-auth-box button:hover {
+  filter: brightness(0.96);
+  transform: translateY(-1px);
+}
+
+@keyframes authAppear {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* =========================================================
+   12. NOTIFICAÇÕES
+========================================================= */
+
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: 25px;
+  z-index: 10000;
+
+  max-width: calc(100% - 30px);
+  padding: 13px 20px;
+
+  border-radius: 10px;
+  background: #30283a;
+  color: white;
+  box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, 15px);
+
+  transition: 0.25s ease;
+  text-align: center;
+}
+
+#toast.show {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+
+/* =========================================================
+   13. MODO ESCURO
+========================================================= */
 
 body.dark {
-    --hc-primary: #b995e5;
-    --hc-primary-dark: #d1b5f1;
-    --hc-primary-light: #c8a8ec;
-    --hc-lavender: #382b48;
-    --hc-lilac: #55416d;
-    --hc-background: #211a29;
-    --hc-card: #2b2235;
-    --hc-border: #49365c;
-    --hc-text: #eee5f7;
-    --hc-muted: #b3a2c5;
+  --background: #17131d;
+  --surface: #211b29;
+  --surface-secondary: #30263a;
+
+  --text: #f0eaf5;
+  --text-secondary: #b9adbf;
+  --border: #403449;
+
+  --primary: #a77bd4;
+  --primary-dark: #c5a2e8;
+  --primary-light: #3b2c4d;
+  --primary-soft: #2b2135;
+
+  --shadow: 0 4px 18px rgba(0,0,0,0.2);
+  --shadow-hover: 0 9px 25px rgba(0,0,0,0.3);
 }
 
-body.dark .hc-manager,
-body.dark .hc-chapter-card {
-    color: var(--hc-text);
+body.dark .topbar,
+body.dark .sidebar {
+  background: #211b29;
 }
 
-body.dark .hc-manager-form,
-body.dark .hc-chapter-card,
-body.dark .hc-stat {
-    background: var(--hc-card);
-    border-color: var(--hc-border);
+body.dark .topbar h1,
+body.dark .topbar .logo,
+body.dark .story-info h3,
+body.dark #content h2,
+body.dark #content h3,
+body.dark #shelfView h2 {
+  color: var(--text);
 }
 
-body.dark .hc-manager-form input,
-body.dark .hc-manager-form textarea,
-body.dark .hc-chapter-content input,
-body.dark .hc-chapter-content textarea,
-body.dark .hc-chapter-status select {
-    background: #211a29;
-    color: var(--hc-text);
-    border-color: var(--hc-border);
+body.dark .cover-placeholder {
+  background: linear-gradient(145deg, #49305f, #76519b);
 }
 
-body.dark .hc-chapter-content textarea {
-    background: #211a29;
+body.dark .shelf-card [data-delete-shelf] {
+  background: #512b36;
+  color: #ffabb6;
 }
 
-body.dark .hc-chapter-top,
-body.dark .hc-save-status {
-    background: var(--hc-lavender);
-    color: var(--hc-text);
+body.dark .reader-content h2,
+body.dark .chapter-editor-heading strong,
+body.dark .reader-comment strong {
+  color: #c5a2e8;
 }
 
-body.dark .hc-chapter-actions button,
-body.dark .hc-back,
-body.dark .hc-cover-editor button,
-body.dark .hc-editor-footer button {
-    background: #382b48;
-    color: var(--hc-primary-dark);
-    border-color: var(--hc-border);
+body.dark #toast {
+  background: #f0eaf5;
+  color: #211b29;
 }
 
-body.dark .hc-chapter-actions button:hover {
-    background: var(--hc-primary);
-    color: #211a29;
+/* =========================================================
+   14. RESPONSIVIDADE — TABLETS
+========================================================= */
+
+@media (max-width: 900px) {
+  :root {
+    --sidebar-width: 190px;
+  }
+
+  main,
+  .main-content {
+    padding: 22px;
+  }
+
+  #storyGrid,
+  #continueGrid,
+  .shelf-stories {
+    grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+    gap: 16px;
+  }
+
+  #hero {
+    padding: 30px;
+  }
 }
 
-body.dark .hc-empty {
-    background: var(--hc-background);
-    border-color: var(--hc-border);
+/* =========================================================
+   15. RESPONSIVIDADE — CELULARES
+========================================================= */
+
+@media (max-width: 650px) {
+  .topbar {
+    height: 60px;
+    padding: 0 12px;
+    gap: 7px;
+  }
+
+  .topbar h1,
+  .topbar .logo {
+    font-size: 18px;
+  }
+
+  .topbar button {
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+
+  body > .app,
+  .app-layout {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    position: sticky;
+    top: 60px;
+    z-index: 90;
+
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    gap: 5px;
+
+    padding: 8px;
+    overflow-x: auto;
+
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sidebar .nav {
+    flex: 1;
+    justify-content: center;
+    width: auto;
+    min-width: max-content;
+    margin: 0;
+    padding: 10px 12px;
+    font-size: 12px;
+  }
+
+  main,
+  .main-content {
+    width: 100%;
+    padding: 16px;
+  }
+
+  #hero {
+    min-height: 180px;
+    padding: 25px 20px;
+    margin-bottom: 22px;
+  }
+
+  #hero h1,
+  #hero h2 {
+    font-size: 26px;
+  }
+
+  #searchArea {
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  #searchInput,
+  #genreFilter {
+    width: 100%;
+  }
+
+  #storyGrid,
+  #continueGrid,
+  .shelf-stories {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 13px;
+  }
+
+  .story-info {
+    padding: 9px;
+  }
+
+  .story-info h3 {
+    font-size: 13px;
+  }
+
+  .story-info p {
+    font-size: 12px;
+  }
+
+  .editor-header {
+    flex-wrap: wrap;
+  }
+
+  .editor-header h2 {
+    order: -1;
+    width: 100%;
+    font-size: 21px;
+  }
+
+  .editor-fields,
+  .hc-chapter-card {
+    padding: 15px;
+  }
+
+  .chapters-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .chapter-editor-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .chapter-actions {
+    width: 100%;
+  }
+
+  .chapter-actions button {
+    flex: 1;
+  }
+
+  .editor-footer {
+    bottom: 0;
+    padding: 11px;
+  }
+
+  .editor-footer button {
+    padding: 9px 12px;
+    font-size: 12px;
+  }
+
+  #saveStatus {
+    font-size: 11px;
+  }
+
+  .reader-header {
+    flex-wrap: wrap;
+  }
+
+  .reader-header button {
+    flex: 1;
+    font-size: 12px;
+  }
+
+  .reader-content {
+    padding: 22px 17px;
+  }
+
+  .reader-content h2 {
+    font-size: 23px;
+  }
+
+  .reader-text {
+    font-size: 17px;
+    line-height: 1.9;
+  }
+
+  .reader-navigation {
+    gap: 5px;
+    padding: 10px;
+  }
+
+  .reader-navigation button {
+    padding: 9px 11px;
+    font-size: 12px;
+  }
+
+  .reader-navigation span {
+    font-size: 11px;
+  }
+
+  .shelves-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .shelves-list {
+    grid-template-columns: 1fr;
+  }
 }
 
-body.dark #hcCoverPreview {
-    background: var(--hc-lavender);
-    border-color: var(--hc-border);
-}
-
-/* ==========================================
-   RESPONSIVIDADE
-========================================== */
-
-@media (max-width: 700px) {
-    .hc-manager {
-        padding: 15px 12px 40px;
-    }
-
-    .hc-manager-stats {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .hc-chapter-heading {
-        align-items: flex-start;
-        flex-direction: column;
-    }
-
-    .hc-chapter-top {
-        align-items: flex-start;
-        flex-direction: column;
-    }
-
-    .hc-chapter-actions {
-        width: 100%;
-    }
-
-    .hc-chapter-actions button {
-        flex: 1;
-    }
-
-    .hc-chapter-content {
-        padding: 14px;
-    }
-
-    .hc-chapter-content textarea {
-        min-height: 380px;
-        padding: 15px;
-        font-size: 16px;
-    }
-
-    .hc-chapter-toolbar {
-        align-items: flex-start;
-        flex-direction: column;
-    }
-
-    .hc-editor-footer {
-        flex-direction: column;
-    }
-
-    .hc-editor-footer button {
-        width: 100%;
-    }
-}
+/* =========================================================
+   16. CELULARES PEQUENOS
+========================================================= */
 
 @media (max-width: 380px) {
-    .hc-manager-stats {
-        gap: 7px;
-    }
+  .topbar h1,
+  .topbar .logo {
+    font-size: 16px;
+  }
 
-    .hc-stat {
-        padding: 12px;
-    }
+  .topbar {
+    padding: 0 8px;
+  }
 
-    .hc-chapter-actions button {
-        padding: 7px;
-        font-size: 11px;
-    }
+  .topbar button {
+    padding: 7px;
+    font-size: 11px;
+  }
+
+  main,
+  .main-content {
+    padding: 12px;
+  }
+
+  #storyGrid,
+  #continueGrid,
+  .shelf-stories {
+    gap: 9px;
+  }
+
+  .story-info h3 {
+    font-size: 12px;
+  }
+
+  .reader-text {
+    font-size: 16px;
+  }
+}
+
+/* =========================================================
+   17. ACESSIBILIDADE E IMPRESSÃO
+========================================================= */
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 3px solid rgba(128,82,184,0.35);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  .topbar,
+  .sidebar,
+  .reader-header,
+  .reader-navigation,
+  .reader-tools,
+  .reader-comments {
+    display: none !important;
+  }
+
+  body {
+    background: white;
+    color: black;
+  }
+
+  .reader-content {
+    border: 0;
+    box-shadow: none;
+  }
 }
