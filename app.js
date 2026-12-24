@@ -6,147 +6,443 @@ function allStories(){return new Promise((resolve,reject)=>{const r=db.transacti
 function saveStory(s){return new Promise((resolve,reject)=>{const r=db.transaction(STORE,'readwrite').objectStore(STORE).put(s);r.onsuccess=resolve;r.onerror=()=>reject(r.error)})}
 function removeStory(id){return new Promise(resolve=>{const r=db.transaction(STORE,'readwrite').objectStore(STORE).delete(id);r.onsuccess=resolve})}
 const uid=()=>crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random();
-function toast(t){$('toast').textContent=t;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2400)}
+function toast(t){('toast').textContent=t;('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2400)}
 function safe(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function coverHTML(s,cls='cover'){return s.cover?`<div class="${cls}"><img src="${s.cover}" alt="Capa de ${safe(s.title)}"></div>`:`<div class="${cls}">✦</div>`}
-function card(s){let p=s.chapters?.length?Math.min(100,Math.round(((s.progress||0)+1)/s.chapters.length*100)):0;return `<article class="story-card" data-open="${s.id}">${coverHTML(s)}<h3>${safe(s.title)}</h3><p>${safe(s.author||'Autor desconhecido')} · ${safe(s.genre||'Sem gênero')}</p>${s.progress!=null?`<div class="progress"><span style="width:${p}%"></span></div>`:''}</article>`}
-function render(){const q=$('searchInput').value.toLowerCase(),g=$('genreFilter').value;let list=stories.filter(s=>(!q||[s.title,s.author,s.genre].join(' ').toLowerCase().includes(q))&&(!g||s.genre===g));let genres=[...new Set(stories.map(s=>s.genre).filter(Boolean))];$('genreFilter').innerHTML='<option value="">Todos os gêneros</option>'+genres.map(x=>`<option ${x===g?'selected':''}>${safe(x)}</option>`).join('');
+function coverHTML(s,cls='cover'){return s.cover?`<div class="cls"><imgsrc="{s.cover}" alt="Capa de safe(s.title)"></div>`:`<divclass="{cls}">✦</div>`}
+function card(s){let p=s.chapters?.length?Math.min(100,Math.round(((s.progress||0)+1)/s.chapters.length*100)):0;return `<article class="story-card" data-open="s.id">{coverHTML(s)}<h3>safe(s.title)</h3><p>{safe(s.author||'Autor desconhecido')} · safe(s.genre||'Semgênero')</p>{s.progress!=null?`<div class="progress"><span style="width:${p}%"></span></div>`:''}</article>`}
+function render(){const q=('searchInput').value.toLowerCase(),g=('genreFilter').value;let list=stories.filter(s=>(!q||[s.title,s.author,s.genre].join(' ').toLowerCase().includes(q))&&(!g||s.genre===g));let genres=[...new Set(stories.map(s=>s.genre).filter(Boolean))];$('genreFilter').innerHTML='<option value="">Todos os gêneros</option>'+genres.map(x=>`<option x===g?'selected':''>{safe(x)}</option>`).join('');
 let reading=list.filter(s=>s.progress!=null&&s.chapters?.length);$('continueGrid').innerHTML=reading.length?reading.map(card).join(''):'<div class="empty">Sua próxima leitura começa aqui. Abra uma história para acompanhar seu progresso.</div>';
 $('storyGrid').innerHTML=list.length?list.map(card).join(''):'<div class="empty">Ainda não há histórias cadastradas. Adicione sua primeira história para começar sua biblioteca.</div>';
 document.querySelectorAll('[data-open]').forEach(el=>el.onclick=()=>openReader(el.dataset.open))}
-function show(view){currentView=view;$('hero').classList.toggle('hidden',view!=='home');$('searchArea').classList.toggle('hidden',!['home','library'].includes(view));$('content').classList.toggle('hidden',!['home','library'].includes(view));$('reader').classList.add('hidden');$('editor').classList.add('hidden');$('shelfView').classList.add('hidden');document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.view===view));if(view==='add')editor();if(view==='shelves')shelves();if(view==='library'){$('hero').classList.add('hidden');render()}}
+function show(view){currentView=view;('hero').classList.toggle('hidden',view!=='home');('searchArea').classList.toggle('hidden',!['home','library'].includes(view));('content').classList.toggle('hidden',!['home','library'].includes(view));('reader').classList.add('hidden');('editor').classList.add('hidden');('shelfView').classList.add('hidden');document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.view===view));if(view==='add')editor();if(view==='shelves')shelves();if(view==='library'){$('hero').classList.add('hidden');render()}}
+
 
 function editor(existing) {
-    const s = existing || {
+    const isNew = !existing;
+    const story = existing ? structuredClone(existing) : {
+        id: uid(),
         title: '',
         author: hcCurrentUser?.username || '',
         genre: '',
         description: '',
-        chapters: []
+        cover: '',
+        chapters: [],
+        createdAt: Date.now(),
+        updatedAt: Date.now()
     };
 
-    let uploadedCover = s.cover || '';
-    let workingChapters = (s.chapters || []).map(c => ({
+    let workingChapters = (story.chapters || []).map(c => ({
         ...c,
         id: c.id || uid(),
         status: c.status || 'draft'
     }));
 
+    if (!workingChapters.length) {
+        workingChapters.push({
+            id: uid(),
+            title: 'Capítulo 1',
+            text: '',
+            status: 'draft'
+        });
+    }
+
+    let uploadedCover = story.cover || '';
     let saveTimer = null;
-    let saving = false;
-    let pendingSave = false;
     let saveQueue = Promise.resolve();
+    let saving = false;
+    let changed = false;
 
-    $('editor').classList.remove('hidden');
-
-    $('editor').innerHTML = `
-    <div class="panel hc-editor-panel">
-
-        <button class="back" id="editBack">← Voltar</button>
-
-        <p class="eyebrow">CENTRAL DE CRIAÇÃO</p>
-        <h2>${existing ? 'Editar história' : 'Nova história'}</h2>
-
-        <form id="storyForm">
-
-            <div class="form-grid">
-
-                <label>
-                    Título da história
-                    <input class="field" name="title"
-                        required value="${safe(s.title)}">
-                </label>
-
-                <label>
-                    Autor
-                    <input class="field" name="author"
-                        value="${safe(s.author)}">
-                </label>
-
-                <label>
-                    Gênero
-                    <input class="field" name="genre"
-                        placeholder="Fantasia, romance..."
-                        value="${safe(s.genre)}">
-                </label>
-
-                <label>
-                    Descrição
-                    <input class="field" name="description"
-                        value="${safe(s.description)}">
-                </label>
-
-                <label class="wide">
-                    Capa personalizada
-
-                    <div class="cover-upload">
-                        <img id="coverPreview"
-                            class="cover-preview"
-                            src="${uploadedCover}" alt="">
-
-                        <input type="file" id="coverInput"
-                            accept="image/*">
-                    </div>
-                </label>
-
+    show(`
+        <section class="hc-manager">
+            <div class="hc-manager-heading">
+                <button class="hc-back" id="hcEditorBack">← Voltar</button>
+                <div>
+                    <h1>${isNew ? 'Criar história' : 'Editar história'}</h1>
+                    <p>Escreva, organize e publique seus capítulos.</p>
+                </div>
             </div>
 
-            <div class="hc-manager">
+            <div class="hc-save-status" id="hcSaveStatus">
+                <span class="hc-save-dot"></span>
+                <span id="hcSaveText">Tudo pronto</span>
+            </div>
 
-                <div class="hc-manager-heading">
-                    <div>
-                        <p class="eyebrow">SEU LIVRO</p>
-                        <h2>Gerenciar capítulos</h2>
-                        <p class="muted">
-                            Escreva, edite e organize sua história.
-                        </p>
+            <div class="hc-manager-form">
+                <label>Título da história</label>
+                <input id="hcStoryTitle" maxlength="180"
+                    placeholder="Digite o título"
+                    value="${safe(story.title || '')}">
+
+                <label>Nome do autor</label>
+                <input id="hcStoryAuthor"
+                    placeholder="Nome do autor"
+                    value="${safe(story.author || '')}">
+
+                <label>Gênero</label>
+                <input id="hcStoryGenre"
+                    placeholder="Ex.: Fantasia, romance, aventura..."
+                    value="${safe(story.genre || '')}">
+
+                <label>Sinopse</label>
+                <textarea id="hcStoryDescription"
+                    placeholder="Conte um pouco sobre sua história...">${safe(story.description || '')}</textarea>
+
+                <label>Capa da história</label>
+                <div class="hc-cover-editor">
+                    <div id="hcCoverPreview">
+                        ${uploadedCover
+                            ? `<img src="${uploadedCover}" alt="Capa da história">`
+                            : '<div class="hc-cover-placeholder">Sem capa</div>'}
                     </div>
+                    <input type="file" id="hcCoverInput" accept="image/*">
+                    <button type="button" id="hcRemoveCover">Remover capa</button>
+                </div>
+            </div>
 
-                    <button type="button" class="primary"
-                        id="addChapter">
-                        ＋ Novo capítulo
+            <div class="hc-chapter-section">
+                <div class="hc-chapter-heading">
+                    <div>
+                        <h2>Capítulos</h2>
+                        <p>Escreva e organize sua história.</p>
+                    </div>
+                    <button type="button" id="hcAddChapter" class="hc-primary-button">
+                        + Novo capítulo
                     </button>
                 </div>
 
-                <div class="hc-save-status" id="hcSaveStatus">
-                    <span class="hc-save-dot"></span>
-                    <span id="hcSaveMessage">Todas as alterações serão salvas automaticamente.</span>
+                <div class="hc-manager-stats">
+                    <div class="hc-stat">
+                        <strong id="hcStatChapters">0</strong>
+                        <span>Capítulos</span>
+                    </div>
+                    <div class="hc-stat">
+                        <strong id="hcStatPublished">0</strong>
+                        <span>Publicados</span>
+                    </div>
+                    <div class="hc-stat">
+                        <strong id="hcStatDrafts">0</strong>
+                        <span>Rascunhos</span>
+                    </div>
+                    <div class="hc-stat">
+                        <strong id="hcStatWords">0</strong>
+                        <span>Palavras</span>
+                    </div>
                 </div>
 
-                <div class="hc-manager-stats" id="hcChapterStats"></div>
-
-                <div id="chapterFields"></div>
-
-                <button type="button" class="secondary"
-                    id="addChapterBottom">
-                    ＋ Adicionar capítulo
-                </button>
-
+                <div id="hcChapterList"></div>
             </div>
 
-            <div class="form-actions">
-                <button class="primary" type="submit">
-                    Salvar agora
-                </button>
-
-                <button type="button" class="secondary" id="cancelEdit">
-                    Voltar à biblioteca
+            <div class="hc-editor-footer">
+                <button type="button" id="hcCancelEditor">Cancelar</button>
+                <button type="button" id="hcSaveEditor" class="hc-primary-button">
+                    Salvar história
                 </button>
             </div>
+        </section>
+    `);
 
-        </form>
+    const chapterList = $('hcChapterList');
+    const saveStatus = $('hcSaveStatus');
+    const saveText = $('hcSaveText');
 
-        ${existing ? `
-            <button class="secondary" id="deleteStory"
-                style="margin-top:18px;color:#c44">
-                Excluir história
-            </button>
-        ` : ''}
+    function setStatus(message, type = '') {
+        if (!saveStatus || !saveText) return;
+        saveText.textContent = message;
+        saveStatus.className = 'hc-save-status ' + type;
+    }
 
-    </div>`;
+    function collectStory() {
+        const chapters = workingChapters.map(c => ({ ...c }));
 
-    const form = $('storyForm');
-    const fields = $('chapterFields');
+        document.querySelectorAll('.hc-chapter-card').forEach(card => {
+            const id = card.dataset.chapterId;
+            const chapter = chapters.find(c => c.id === id);
+            if (!chapter) return;
+
+            chapter.title = card.querySelector('[name="chapterTitle"]')?.value || '';
+            chapter.text = card.querySelector('[name="chapterText"]')?.value || '';
+            chapter.status = card.querySelector('[name="chapterStatus"]')?.value || 'draft';
+        });
+
+        return {
+            ...story,
+            title: $('hcStoryTitle')?.value.trim() || '',
+            author: $('hcStoryAuthor')?.value.trim() || '',
+            genre: $('hcStoryGenre')?.value.trim() || '',
+            description: $('hcStoryDescription')?.value || '',
+            cover: uploadedCover,
+            chapters,
+            updatedAt: Date.now()
+        };
+    }
+
+    function updateStats() {
+        const current = collectStory();
+        const chapters = current.chapters;
+        const published = chapters.filter(c => c.status === 'published').length;
+        const drafts = chapters.filter(c => c.status !== 'published').length;
+        const words = chapters.reduce((sum, c) => {
+            return sum + (c.text.trim() ? c.text.trim().split(/\s+/).length : 0);
+        }, 0);
+
+        $('hcStatChapters').textContent = chapters.length;
+        $('hcStatPublished').textContent = published;
+        $('hcStatDrafts').textContent = drafts;
+        $('hcStatWords').textContent = words.toLocaleString('pt-BR');
+
+        document.querySelectorAll('.hc-chapter-card').forEach(card => {
+            const text = card.querySelector('[name="chapterText"]')?.value || '';
+            const wordCount = text.trim() ? text.trim().split(/\s+/).length : 0;
+            const charCount = text.length;
+
+            const wordElement = card.querySelector('.hc-live-words');
+            const charElement = card.querySelector('.hc-live-chars');
+            const chapterWords = card.querySelector('.hc-chapter-words');
+
+            if (wordElement) wordElement.textContent = wordCount;
+            if (charElement) charElement.textContent = charCount.toLocaleString('pt-BR');
+            if (chapterWords) chapterWords.textContent = wordCount + ' palavras';
+        });
+    }
+
+    function renderChapters() {
+        chapterList.innerHTML = workingChapters.map((c, i) => chapterField(c, i)).join('');
+        updateStats();
+    }
+
+    function queueSave() {
+        changed = true;
+        setStatus('Alterações pendentes...', 'pending');
+
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(saveAutomatically, 800);
+    }
+
+    function saveAutomatically() {
+        clearTimeout(saveTimer);
+
+        saveQueue = saveQueue.then(async () => {
+            if (!changed) return;
+
+            saving = true;
+            setStatus('Salvando...', 'saving');
+
+            try {
+                const data = collectStory();
+
+                if (!data.title.trim()) {
+                    setStatus('Digite o título para salvar.', 'error');
+                    saving = false;
+                    return;
+                }
+
+                data.chapters = data.chapters.map(c => ({
+                    ...c,
+                    title: c.title || 'Capítulo sem título',
+                    text: c.text || '',
+                    status: c.status || 'draft'
+                }));
+
+                await saveStory(data);
+
+                Object.assign(story, data);
+                changed = false;
+
+                const time = new Date().toLocaleTimeString('pt-BR', {
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+
+                setStatus('Salvo às ' + time, 'saved');
+            } catch (error) {
+                console.error(error);
+                setStatus('Erro ao salvar. Tente novamente.', 'error');
+            } finally {
+                saving = false;
+            }
+        }).catch(error => {
+            console.error(error);
+            setStatus('Erro ao salvar.', 'error');
+        });
+
+        return saveQueue;
+    }
+
+    function addChapter() {
+        const number = workingChapters.length + 1;
+
+        workingChapters.push({
+            id: uid(),
+            title: 'Capítulo ' + number,
+            text: '',
+            status: 'draft'
+        });
+
+        renderChapters();
+        queueSave();
+
+        const cards = chapterList.querySelectorAll('.hc-chapter-card');
+        const lastCard = cards[cards.length - 1];
+
+        lastCard?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        lastCard?.querySelector('[name="chapterTitle"]')?.focus();
+    }
+
+    function handleChapterAction(action, id) {
+        const index = workingChapters.findIndex(c => c.id === id);
+        if (index < 0) return;
+
+        if (action === 'up' && index > 0) {
+            [workingChapters[index - 1], workingChapters[index]] =
+                [workingChapters[index], workingChapters[index - 1]];
+        }
+
+        if (action === 'down' && index < workingChapters.length - 1) {
+            [workingChapters[index + 1], workingChapters[index]] =
+                [workingChapters[index], workingChapters[index + 1]];
+        }
+
+        if (action === 'duplicate') {
+            const original = collectStory().chapters[index];
+
+            workingChapters.splice(index + 1, 0, {
+                ...original,
+                id: uid(),
+                title: (original.title || 'Capítulo') + ' (cópia)',
+                status: 'draft'
+            });
+        }
+
+        if (action === 'delete') {
+            if (!confirm('Tem certeza de que deseja excluir este capítulo?')) return;
+            workingChapters.splice(index, 1);
+        }
+
+        if (!workingChapters.length) {
+            workingChapters.push({
+                id: uid(),
+                title: 'Capítulo 1',
+                text: '',
+                status: 'draft'
+            });
+        }
+
+        renderChapters();
+        queueSave();
+    }
+
+    $('hcAddChapter').addEventListener('click', addChapter);
+
+    chapterList.addEventListener('input', event => {
+        if (event.target.matches('[name="chapterTitle"], [name="chapterText"]')) {
+            updateStats();
+            queueSave();
+        }
+    });
+
+    chapterList.addEventListener('change', event => {
+        if (event.target.matches('[name="chapterStatus"]')) {
+            updateStats();
+            queueSave();
+        }
+    });
+
+    chapterList.addEventListener('click', event => {
+        const button = event.target.closest('[data-action]');
+        if (!button) return;
+
+        const card = button.closest('.hc-chapter-card');
+        if (!card) return;
+
+        handleChapterAction(button.dataset.action, card.dataset.chapterId);
+    });
+
+    [
+        'hcStoryTitle',
+        'hcStoryAuthor',
+        'hcStoryGenre',
+        'hcStoryDescription'
+    ].forEach(id => {
+        $(id).addEventListener('input', queueSave);
+    });
+
+    $('hcCoverInput').addEventListener('change', async event => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+
+        if (!file.type.startsWith('image/')) {
+            toast('Selecione uma imagem válida.');
+            return;
+        }
+
+        try {
+            uploadedCover = await fileData(file);
+
+            $('hcCoverPreview').innerHTML =
+                `<img src="${uploadedCover}" alt="Capa da história">`;
+
+            queueSave();
+        } catch (error) {
+            console.error(error);
+            toast('Não foi possível carregar a capa.');
+        }
+    });
+
+    $('hcRemoveCover').addEventListener('click', () => {
+        uploadedCover = '';
+        $('hcCoverPreview').innerHTML =
+            '<div class="hc-cover-placeholder">Sem capa</div>';
+        $('hcCoverInput').value = '';
+        queueSave();
+    });
+
+    $('hcSaveEditor').addEventListener('click', async () => {
+        clearTimeout(saveTimer);
+
+        const data = collectStory();
+
+        if (!data.title.trim()) {
+            toast('Digite o título da história.');
+            $('hcStoryTitle').focus();
+            return;
+        }
+
+        if (!data.chapters.length) {
+            toast('Adicione pelo menos um capítulo.');
+            return;
+        }
+
+        changed = true;
+        await saveAutomatically();
+
+        if (!changed) {
+            toast('História salva com sucesso!');
+            refresh();
+        }
+    });
+
+    $('hcEditorBack').addEventListener('click', async () => {
+        if (changed) await saveAutomatically();
+        refresh();
+    });
+
+    $('hcCancelEditor').addEventListener('click', async () => {
+        if (changed && !confirm('Deseja sair? As alterações pendentes serão salvas automaticamente.')) {
+            return;
+        }
+
+        if (changed) await saveAutomatically();
+        refresh();
+    });
+
+    renderChapters();
+
+    if (isNew) {
+        setStatus('Nova história. As alterações serão salvas automaticamente.');
+    } else {
+        setStatus('História carregada.');
+    }
+}
 
     function setSaveStatus(message, state = '') {
         const status = $('hcSaveStatus');
@@ -514,30 +810,58 @@ function editor(existing) {
 
 // Campo individual de cada capítulo.
 
+
 function chapterField(c, i) {
+    const text = c.text || '';
+    const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+
     return `
-    <div class="chapter-field shelf" data-index="${i}">
-        <label>
-            Título do capítulo
-            <input
-                class="field"
-                name="chapterTitle"
-                value="${safe(c.title || '')}"
-                placeholder="Capítulo ${i + 1}"
-            >
-        </label>
+        <article class="hc-chapter-card" data-chapter-id="${safe(c.id)}">
 
-        <label style="display:block;margin-top:12px">
-            Texto do capítulo
-            <textarea
-                name="chapterText"
-                placeholder="Comece a escrever sua história..."
-                style="width:100%;min-height:300px;resize:vertical"
-            >${safe(c.text || '')}</textarea>
-        </label>
-    </div>`;
+            <div class="hc-chapter-top">
+                <div>
+                    <span class="hc-chapter-number">CAPÍTULO ${i + 1}</span>
+                    <strong class="hc-chapter-words">${words} palavras</strong>
+                </div>
+
+                <div class="hc-chapter-actions">
+                    <button type="button" data-action="up" title="Mover para cima">↑</button>
+                    <button type="button" data-action="down" title="Mover para baixo">↓</button>
+                    <button type="button" data-action="duplicate" title="Duplicar capítulo">Duplicar</button>
+                    <button type="button" data-action="delete" title="Excluir capítulo">Excluir</button>
+                </div>
+            </div>
+
+            <div class="hc-chapter-content">
+                <label>Título do capítulo</label>
+                <input
+                    type="text"
+                    name="chapterTitle"
+                    value="${safe(c.title || '')}"
+                    placeholder="Título do capítulo">
+
+                <label>Texto do capítulo</label>
+                <textarea
+                    name="chapterText"
+                    placeholder="Comece a escrever seu capítulo..."
+                    rows="14">${safe(text)}</textarea>
+
+                <div class="hc-chapter-toolbar">
+                    <span><strong class="hc-live-words">${words}</strong> palavras</span>
+                    <span><strong class="hc-live-chars">${text.length.toLocaleString('pt-BR')}</strong> caracteres</span>
+
+                    <label class="hc-chapter-status">
+                        Status:
+                        <select name="chapterStatus">
+                            <option value="draft" ${c.status !== 'published' ? 'selected' : ''}>Rascunho</option>
+                            <option value="published" ${c.status === 'published' ? 'selected' : ''}>Publicado</option>
+                        </select>
+                    </label>
+                </div>
+            </div>
+        </article>
+    `;
 }
-
 function fileData(f) {
     return new Promise((res, rej) => {
         const r = new FileReader();
@@ -1464,7 +1788,7 @@ function hcRenderAuth() {
                         <option value="">Mês</option>
 
                         ${Array.from({length:12},(_,i) =>
-                            `<option value="${i+1}">${i+1}</option>`
+                            `<option value="i+1">{i+1}</option>`
                         ).join('')}
                     </select>
 
@@ -1472,7 +1796,7 @@ function hcRenderAuth() {
                         <option value="">Dia</option>
 
                         ${Array.from({length:31},(_,i) =>
-                            `<option value="${i+1}">${i+1}</option>`
+                            `<option value="i+1">{i+1}</option>`
                         ).join('')}
                     </select>
 
@@ -1481,7 +1805,7 @@ function hcRenderAuth() {
 
                         ${Array.from({length:100},(_,i) => {
                             const y = new Date().getFullYear() - i;
-                            return `<option value="${y}">${y}</option>`;
+                            return `<option value="y">{y}</option>`;
                         }).join('')}
                     </select>
 
@@ -1652,7 +1976,7 @@ async function hcRegister(e) {
             id: uid(),
             email,
             username,
-            birthday: `${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`,
+            birthday: `year-{String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`,
             passwordHash: await hcHashPassword(password),
             createdAt: Date.now()
         };
@@ -1785,3 +2109,5 @@ function hcInitAuth() {
 }
 
 hcInitAuth();
+
+
