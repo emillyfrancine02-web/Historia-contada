@@ -15,11 +15,588 @@ let reading=list.filter(s=>s.progress!=null&&s.chapters?.length);$('continueGrid
 $('storyGrid').innerHTML=list.length?list.map(card).join(''):'<div class="empty">Ainda não há histórias cadastradas. Adicione sua primeira história para começar sua biblioteca.</div>';
 document.querySelectorAll('[data-open]').forEach(el=>el.onclick=()=>openReader(el.dataset.open))}
 function show(view){currentView=view;$('hero').classList.toggle('hidden',view!=='home');$('searchArea').classList.toggle('hidden',!['home','library'].includes(view));$('content').classList.toggle('hidden',!['home','library'].includes(view));$('reader').classList.add('hidden');$('editor').classList.add('hidden');$('shelfView').classList.add('hidden');document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.view===view));if(view==='add')editor();if(view==='shelves')shelves();if(view==='library'){$('hero').classList.add('hidden');render()}}
-function editor(existing){const s=existing||{title:'',author:'',genre:'',description:'',chapters:[]};uploadedCover=s.cover||'';$('editor').classList.remove('hidden');$('editor').innerHTML=`<div class="panel"><button class="back" id="editBack">← Voltar</button><p class="eyebrow">SUA BIBLIOTECA</p><h2>${existing?'Editar história':'Adicionar história'}</h2><form id="storyForm"><div class="form-grid"><label>Título<input class="field" name="title" required value="${safe(s.title)}"></label><label>Autor<input class="field" name="author" value="${safe(s.author)}"></label><label>Gênero<input class="field" name="genre" placeholder="Fantasia, romance..." value="${safe(s.genre)}"></label><label>Descrição<input class="field" name="description" value="${safe(s.description)}"></label><label class="wide">Capa personalizada<div class="cover-upload"><img id="coverPreview" class="cover-preview" src="${uploadedCover||''}" alt=""><input type="file" id="coverInput" accept="image/*"></div></label><label class="wide">Capítulos <span class="muted">Adicione um capítulo por vez; você poderá editar depois.</span><div id="chapterFields">${(s.chapters||[]).map((c,i)=>chapterField(c,i)).join('')}</div><button type="button" class="secondary" id="addChapter">＋ Adicionar capítulo</button></label></div><div class="form-actions"><button class="primary">Salvar história</button><button type="button" class="secondary" id="cancelEdit">Cancelar</button></div></form>${existing?'<button class="secondary" id="deleteStory" style="margin-top:18px;color:#c44">Excluir história</button>':''}</div>`;
-$('editBack').onclick=$('cancelEdit').onclick=()=>show('home');$('addChapter').onclick=()=>{$('chapterFields').insertAdjacentHTML('beforeend',chapterField({title:'',text:''},document.querySelectorAll('.chapter-field').length))};
-$('coverInput').onchange=async e=>{const f=e.target.files[0];if(!f)return;uploadedCover=await fileData(f);$('coverPreview').src=uploadedCover};
-$('storyForm').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);const chapters=[...document.querySelectorAll('.chapter-field')].map(el=>({title:el.querySelector('[name=chapterTitle]').value||'Capítulo',text:el.querySelector('[name=chapterText]').value})).filter(c=>c.text.trim());let obj={...s,id:s.id||uid(),title:fd.get('title'),author:fd.get('author'),genre:fd.get('genre'),description:fd.get('description'),cover:uploadedCover,chapters,updated:Date.now()};await saveStory(obj);await refresh();show('library');toast('História salva na sua biblioteca!')};
-if(existing)$('deleteStory').onclick=async()=>{if(confirm('Excluir esta história e seus dados deste aparelho?')){await removeStory(s.id);await refresh();show('library')}};
+
+function editor(existing) {
+    const s = existing || {
+        title: '',
+        author: hcCurrentUser?.username || '',
+        genre: '',
+        description: '',
+        chapters: []
+    };
+
+    let uploadedCover = s.cover || '';
+    let workingChapters = (s.chapters || []).map(c => ({
+        ...c,
+        id: c.id || uid(),
+        status: c.status || 'draft'
+    }));
+
+    let saveTimer = null;
+    let saving = false;
+    let pendingSave = false;
+    let saveQueue = Promise.resolve();
+
+    $('editor').classList.remove('hidden');
+
+    $('editor').innerHTML = `
+    <div class="panel hc-editor-panel">
+
+        <button class="back" id="editBack">← Voltar</button>
+
+        <p class="eyebrow">CENTRAL DE CRIAÇÃO</p>
+        <h2>${existing ? 'Editar história' : 'Nova história'}</h2>
+
+        <form id="storyForm">
+
+            <div class="form-grid">
+
+                <label>
+                    Título da história
+                    <input class="field" name="title"
+                        required value="${safe(s.title)}">
+                </label>
+
+                <label>
+                    Autor
+                    <input class="field" name="author"
+                        value="${safe(s.author)}">
+                </label>
+
+                <label>
+                    Gênero
+                    <input class="field" name="genre"
+                        placeholder="Fantasia, romance..."
+                        value="${safe(s.genre)}">
+                </label>
+
+                <label>
+                    Descrição
+                    <input class="field" name="description"
+                        value="${safe(s.description)}">
+                </label>
+
+                <label class="wide">
+                    Capa personalizada
+
+                    <div class="cover-upload">
+                        <img id="coverPreview"
+                            class="cover-preview"
+                            src="${uploadedCover}" alt="">
+
+                        <input type="file" id="coverInput"
+                            accept="image/*">
+                    </div>
+                </label>
+
+            </div>
+
+            <div class="hc-manager">
+
+                <div class="hc-manager-heading">
+                    <div>
+                        <p class="eyebrow">SEU LIVRO</p>
+                        <h2>Gerenciar capítulos</h2>
+                        <p class="muted">
+                            Escreva, edite e organize sua história.
+                        </p>
+                    </div>
+
+                    <button type="button" class="primary"
+                        id="addChapter">
+                        ＋ Novo capítulo
+                    </button>
+                </div>
+
+                <div class="hc-save-status" id="hcSaveStatus">
+                    <span class="hc-save-dot"></span>
+                    <span id="hcSaveMessage">Todas as alterações serão salvas automaticamente.</span>
+                </div>
+
+                <div class="hc-manager-stats" id="hcChapterStats"></div>
+
+                <div id="chapterFields"></div>
+
+                <button type="button" class="secondary"
+                    id="addChapterBottom">
+                    ＋ Adicionar capítulo
+                </button>
+
+            </div>
+
+            <div class="form-actions">
+                <button class="primary" type="submit">
+                    Salvar agora
+                </button>
+
+                <button type="button" class="secondary" id="cancelEdit">
+                    Voltar à biblioteca
+                </button>
+            </div>
+
+        </form>
+
+        ${existing ? `
+            <button class="secondary" id="deleteStory"
+                style="margin-top:18px;color:#c44">
+                Excluir história
+            </button>
+        ` : ''}
+
+    </div>`;
+
+    const form = $('storyForm');
+    const fields = $('chapterFields');
+
+    function setSaveStatus(message, state = '') {
+        const status = $('hcSaveStatus');
+        const text = $('hcSaveMessage');
+
+        if (!status || !text) return;
+
+        status.className = 'hc-save-status ' + state;
+        text.textContent = message;
+    }
+
+    function updateStats() {
+        const totalWords = workingChapters.reduce((total, c) => {
+            return total + (c.text.trim()
+                ? c.text.trim().split(/\s+/u).length
+                : 0);
+        }, 0);
+
+        const published = workingChapters.filter(
+            c => c.status === 'published'
+        ).length;
+
+        const drafts = workingChapters.length - published;
+
+        $('hcChapterStats').innerHTML = `
+            <div class="hc-stat">
+                <strong>${workingChapters.length}</strong>
+                <span>Capítulos</span>
+            </div>
+
+            <div class="hc-stat">
+                <strong>${published}</strong>
+                <span>Publicados</span>
+            </div>
+
+            <div class="hc-stat">
+                <strong>${drafts}</strong>
+                <span>Rascunhos</span>
+            </div>
+
+            <div class="hc-stat">
+                <strong>${totalWords.toLocaleString('pt-BR')}</strong>
+                <span>Palavras</span>
+            </div>
+        `;
+    }
+
+    function drawChapters() {
+        fields.innerHTML = workingChapters.length
+            ? workingChapters.map((c, i) => chapterField(c, i)).join('')
+            : `
+                <div class="empty hc-empty">
+                    <h3>Comece sua história!</h3>
+                    <p>Adicione seu primeiro capítulo.</p>
+                </div>
+            `;
+
+        updateStats();
+    }
+
+    function collectStory() {
+        const fd = new FormData(form);
+
+        const chapters = workingChapters.map(c => ({
+            ...c,
+            title: c.title || 'Capítulo sem título',
+            text: c.text || '',
+            status: c.status || 'draft'
+        }));
+
+        return {
+            ...s,
+            id: s.id || uid(),
+            title: fd.get('title'),
+            author: fd.get('author'),
+            genre: fd.get('genre'),
+            description: fd.get('description'),
+            cover: uploadedCover,
+            chapters,
+            updated: Date.now()
+        };
+    }
+
+    // Salva as alterações em sequência para evitar conflitos.
+    function saveNow() {
+        clearTimeout(saveTimer);
+
+        if (!form.isConnected) return Promise.resolve();
+
+        const obj = collectStory();
+
+        if (!obj.title.trim()) {
+            setSaveStatus('Digite o título para salvar a história.', 'error');
+            return Promise.resolve();
+        }
+
+        setSaveStatus('Salvando alterações...', 'saving');
+
+        pendingSave = true;
+
+        saveQueue = saveQueue.then(async () => {
+            if (!pendingSave) return;
+
+            saving = true;
+            const snapshot = obj;
+
+            try {
+                await saveStory(snapshot);
+
+                Object.assign(s, snapshot);
+
+                pendingSave = false;
+                saving = false;
+
+                // Atualiza a biblioteca sem fechar o editor.
+                stories = await allStories();
+                render();
+
+                setSaveStatus(
+                    'Salvo automaticamente às ' +
+                    new Date().toLocaleTimeString('pt-BR'),
+                    'saved'
+                );
+
+            } catch (error) {
+                saving = false;
+                console.error('Erro no salvamento:', error);
+
+                setSaveStatus(
+                    'Não foi possível salvar. Verifique o armazenamento.',
+                    'error'
+                );
+
+                throw error;
+            }
+        });
+
+        return saveQueue;
+    }
+
+    function scheduleSave() {
+        clearTimeout(saveTimer);
+
+        setSaveStatus('Alterações pendentes...', 'saving');
+
+        saveTimer = setTimeout(() => {
+            saveNow().catch(() => {});
+        }, 800);
+    }
+
+    function addNewChapter() {
+        workingChapters.push({
+            id: uid(),
+            title: '',
+            text: '',
+            status: 'draft',
+            created: Date.now(),
+            updated: Date.now()
+        });
+
+        drawChapters();
+        scheduleSave();
+
+        const cards = fields.querySelectorAll('.hc-chapter-card');
+
+        cards[cards.length - 1]?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'center'
+        });
+
+        const lastTitle = cards[cards.length - 1]
+            ?.querySelector('[name=chapterTitle]');
+
+        lastTitle?.focus();
+    }
+
+    // Criação de capítulos.
+    $('addChapter').onclick = addNewChapter;
+    $('addChapterBottom').onclick = addNewChapter;
+
+    // Salvamento automático dos dados gerais e dos capítulos.
+    form.addEventListener('input', e => {
+        const card = e.target.closest('.hc-chapter-card');
+
+        if (card) {
+            const chapter = workingChapters.find(
+                c => c.id === card.dataset.chapterId
+            );
+
+            if (chapter) {
+                if (e.target.name === 'chapterTitle') {
+                    chapter.title = e.target.value;
+                }
+
+                if (e.target.name === 'chapterText') {
+                    chapter.text = e.target.value;
+
+                    const words = chapter.text.trim()
+                        ? chapter.text.trim().split(/\s+/u).length
+                        : 0;
+
+                    card.querySelector('.hc-live-words').textContent =
+                        words + ' palavras';
+
+                    card.querySelector('.hc-live-chars').textContent =
+                        chapter.text.length + ' caracteres';
+
+                    card.querySelector('.hc-chapter-words').textContent =
+                        words + ' palavras';
+                }
+
+                chapter.updated = Date.now();
+            }
+
+            updateStats();
+        }
+
+        scheduleSave();
+    });
+
+    form.addEventListener('change', e => {
+        const card = e.target.closest('.hc-chapter-card');
+
+        if (card && e.target.name === 'chapterStatus') {
+            const chapter = workingChapters.find(
+                c => c.id === card.dataset.chapterId
+            );
+
+            if (chapter) {
+                chapter.status = e.target.value;
+                drawChapters();
+            }
+        }
+
+        scheduleSave();
+    });
+
+    // Reordenação, duplicação e exclusão.
+    fields.addEventListener('click', e => {
+        const button = e.target.closest('[data-action]');
+        if (!button) return;
+
+        const card = button.closest('.hc-chapter-card');
+        if (!card) return;
+
+        const index = workingChapters.findIndex(
+            c => c.id === card.dataset.chapterId
+        );
+
+        if (index < 0) return;
+
+        const action = button.dataset.action;
+
+        if (action === 'up' && index > 0) {
+            [workingChapters[index - 1], workingChapters[index]] =
+                [workingChapters[index], workingChapters[index - 1]];
+        }
+
+        if (action === 'down' && index < workingChapters.length - 1) {
+            [workingChapters[index + 1], workingChapters[index]] =
+                [workingChapters[index], workingChapters[index + 1]];
+        }
+
+        if (action === 'duplicate') {
+            const original = workingChapters[index];
+
+            const copy = {
+                ...original,
+                id: uid(),
+                title: (original.title || 'Capítulo') + ' (cópia)',
+                created: Date.now(),
+                updated: Date.now()
+            };
+
+            workingChapters.splice(index + 1, 0, copy);
+        }
+
+        if (action === 'delete') {
+            if (!confirm('Deseja excluir este capítulo?')) return;
+
+            workingChapters.splice(index, 1);
+        }
+
+        drawChapters();
+        scheduleSave();
+    });
+
+    drawChapters();
+
+    // Capa da história.
+    $('coverInput').onchange = async e => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        try {
+            uploadedCover = await fileData(file);
+            $('coverPreview').src = uploadedCover;
+            scheduleSave();
+        } catch (error) {
+            toast('Não foi possível carregar a capa.');
+        }
+    };
+
+    // Salvar imediatamente.
+    form.onsubmit = async e => {
+        e.preventDefault();
+
+        if (!form.reportValidity()) return;
+
+        try {
+            await saveNow();
+            await refresh();
+            show('library');
+            toast('História e capítulos salvos!');
+        } catch {
+            toast('Erro ao salvar. Tente novamente.');
+        }
+    };
+
+    // Antes de sair, tenta concluir o salvamento pendente.
+    $('editBack').onclick = async () => {
+        clearTimeout(saveTimer);
+
+        try {
+            await saveNow();
+            show('home');
+        } catch {
+            if (confirm('Houve um erro ao salvar. Deseja sair mesmo assim?')) {
+                show('home');
+            }
+        }
+    };
+
+    $('cancelEdit').onclick = async () => {
+        clearTimeout(saveTimer);
+
+        try {
+            await saveNow();
+            show('library');
+        } catch {
+            toast('Não foi possível confirmar o salvamento.');
+        }
+    };
+
+    if (existing) {
+        $('deleteStory').onclick = async () => {
+            if (!confirm(
+                'Excluir esta história e todos os seus capítulos?'
+            )) return;
+
+            clearTimeout(saveTimer);
+
+            try {
+                await saveQueue;
+                await removeStory(s.id);
+                await refresh();
+                show('library');
+                toast('História excluída.');
+            } catch {
+                toast('Não foi possível excluir a história.');
+            }
+        };
+    }
+}
+
+// Campo individual de cada capítulo.
+function chapterField(c, i) {
+    const text = c.text || '';
+
+    const words = text.trim()
+        ? text.trim().split(/\s+/u).length
+        : 0;
+
+    return `
+    <div class="chapter-field hc-chapter-card"
+        data-chapter-id="${safe(c.id)}">
+
+        <div class="hc-chapter-top">
+
+            <div>
+                <span class="hc-chapter-number">
+                    CAPÍTULO ${i + 1}
+                </span>
+
+                <span class="hc-chapter-words">
+                    ${words} palavras
+                </span>
+            </div>
+
+            <div class="hc-chapter-actions">
+                <button type="button" data-action="up"
+                    title="Mover para cima">↑</button>
+
+                <button type="button" data-action="down"
+                    title="Mover para baixo">↓</button>
+
+                <button type="button" data-action="duplicate"
+                    title="Duplicar capítulo">⧉</button>
+
+                <button type="button" data-action="delete"
+                    title="Excluir capítulo">✕</button>
+            </div>
+
+        </div>
+
+        <label>
+            Título do capítulo
+
+            <input class="field" name="chapterTitle"
+                value="${safe(c.title || '')}"
+                placeholder="Digite o título do capítulo">
+        </label>
+
+        <label class="hc-status-label">
+            Situação
+
+            <select name="chapterStatus" class="field">
+                <option value="draft"
+                    ${c.status === 'draft' ? 'selected' : ''}>
+                    Rascunho
+                </option>
+
+                <option value="published"
+                    ${c.status === 'published' ? 'selected' : ''}>
+                    Publicado
+                </option>
+            </select>
+        </label>
+
+        <label class="hc-text-label">
+            Texto do capítulo
+
+            <textarea
+                name="chapterText"
+                spellcheck="true"
+                placeholder="Comece a escrever sua história..."
+            >${safe(text)}</textarea>
+        </label>
+
+        <div class="hc-chapter-footer">
+            <span class="hc-live-words">
+                ${words} palavras
+            </span>
+
+            <span class="hc-live-chars">
+                ${text.length} caracteres
+            </span>
+        </div>
+
+    </div>`;
 }
 function chapterField(c,i){return `<div class="chapter-field shelf"><label>Título do capítulo<input class="field" name="chapterTitle" value="${safe(c.title||'')}"></label><label style="display:block;margin-top:8px">Texto<textarea name="chapterText">${safe(c.text||'')}</textarea></label></div>`}
 function fileData(f){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)})}
@@ -619,3 +1196,4 @@ function hcInitAuth() {
 
 // Inicializa depois que o restante do aplicativo foi carregado.
 hcInitAuth();
+
