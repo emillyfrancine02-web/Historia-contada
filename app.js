@@ -513,125 +513,504 @@ function editor(existing) {
 }
 
 // Campo individual de cada capítulo.
+
 function chapterField(c, i) {
-    const text = c.text || '';
-
-    const words = text.trim()
-        ? text.trim().split(/\s+/u).length
-        : 0;
-
     return `
-    <div class="chapter-field hc-chapter-card"
-        data-chapter-id="${safe(c.id)}">
-
-        <div class="hc-chapter-top">
-
-            <div>
-                <span class="hc-chapter-number">
-                    CAPÍTULO ${i + 1}
-                </span>
-
-                <span class="hc-chapter-words">
-                    ${words} palavras
-                </span>
-            </div>
-
-            <div class="hc-chapter-actions">
-                <button type="button" data-action="up"
-                    title="Mover para cima">↑</button>
-
-                <button type="button" data-action="down"
-                    title="Mover para baixo">↓</button>
-
-                <button type="button" data-action="duplicate"
-                    title="Duplicar capítulo">⧉</button>
-
-                <button type="button" data-action="delete"
-                    title="Excluir capítulo">✕</button>
-            </div>
-
-        </div>
-
+    <div class="chapter-field shelf" data-index="${i}">
         <label>
             Título do capítulo
-
-            <input class="field" name="chapterTitle"
+            <input
+                class="field"
+                name="chapterTitle"
                 value="${safe(c.title || '')}"
-                placeholder="Digite o título do capítulo">
+                placeholder="Capítulo ${i + 1}"
+            >
         </label>
 
-        <label class="hc-status-label">
-            Situação
-
-            <select name="chapterStatus" class="field">
-                <option value="draft"
-                    ${c.status === 'draft' ? 'selected' : ''}>
-                    Rascunho
-                </option>
-
-                <option value="published"
-                    ${c.status === 'published' ? 'selected' : ''}>
-                    Publicado
-                </option>
-            </select>
-        </label>
-
-        <label class="hc-text-label">
+        <label style="display:block;margin-top:12px">
             Texto do capítulo
-
             <textarea
                 name="chapterText"
-                spellcheck="true"
                 placeholder="Comece a escrever sua história..."
-            >${safe(text)}</textarea>
+                style="width:100%;min-height:300px;resize:vertical"
+            >${safe(c.text || '')}</textarea>
         </label>
-
-        <div class="hc-chapter-footer">
-            <span class="hc-live-words">
-                ${words} palavras
-            </span>
-
-            <span class="hc-live-chars">
-                ${text.length} caracteres
-            </span>
-        </div>
-
     </div>`;
 }
-function chapterField(c,i){return `<div class="chapter-field shelf"><label>Título do capítulo<input class="field" name="chapterTitle" value="${safe(c.title||'')}"></label><label style="display:block;margin-top:8px">Texto<textarea name="chapterText">${safe(c.text||'')}</textarea></label></div>`}
-function fileData(f){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)})}
-function openReader(id){activeStory=stories.find(s=>s.id===id);if(!activeStory)return;activeChapter=Math.min(activeStory.progress||0,Math.max(0,activeStory.chapters.length-1));reader()}
-function reader(){const s=activeStory;if(!s)return;$('hero').classList.add('hidden');$('searchArea').classList.add('hidden');$('content').classList.add('hidden');$('editor').classList.add('hidden');$('shelfView').classList.add('hidden');$('reader').classList.remove('hidden');let c=s.chapters[activeChapter];$('reader').innerHTML=`<div class="panel"><button class="back" id="readerBack">← Minha biblioteca</button><div class="reader-head">${coverHTML(s,'reader-cover')}<div><h1>${safe(s.title)}</h1><p class="muted">${safe(s.author)} · ${safe(s.genre)}</p><p class="muted">${s.chapters.length} capítulo(s)</p></div></div><div class="reader-controls"><button id="prevChapter" ${activeChapter===0?'disabled':''}>← Anterior</button><select id="chapterSelect">${s.chapters.map((x,i)=>`<option value="${i}" ${i===activeChapter?'selected':''}>${safe(x.title||'Capítulo '+(i+1))}</option>`).join('')}</select><button id="nextChapter" ${activeChapter>=s.chapters.length-1?'disabled':''}>Próximo →</button><button id="editStory">Editar</button></div><div class="reader-title">${safe(c?.title||'Capítulo')}</div><article class="chapter-text">${safe(c?.text||'Esta história ainda não tem capítulos. Edite-a para adicionar o texto.').replace(/\\n/g,'<br>')}</article><div class="reader-controls"><button id="bookmark">☆ Salvar marcador</button><span class="muted" id="bookmarkInfo">${s.bookmark===activeChapter?'Marcador salvo neste capítulo.':''}</span></div><section class="comments"><h3>Comentários do capítulo</h3><div id="comments">${(s.comments||[]).filter(x=>x.chapter===activeChapter).map(x=>`<div class="comment"><b>${safe(x.name)}</b><p>${safe(x.text)}</p></div>`).join('')||'<p class="muted">Seja a primeira pessoa a comentar.</p>'}</div><form id="commentForm"><input class="field" name="name" placeholder="Seu nome (opcional)"><textarea name="text" placeholder="Escreva um comentário..." required style="width:100%;margin:8px 0;min-height:80px"></textarea><button class="primary">Publicar comentário</button></form></section></div>`;
-$('readerBack').onclick=()=>show('library');$('chapterSelect').onchange=e=>{activeChapter=+e.target.value;saveProgress();reader()};$('prevChapter').onclick=()=>{activeChapter--;saveProgress();reader()};$('nextChapter').onclick=()=>{activeChapter++;saveProgress();reader()};$('bookmark').onclick=async()=>{s.bookmark=activeChapter;await saveStory(s);$('bookmarkInfo').textContent='Marcador salvo neste capítulo.'};$('editStory').onclick=()=>editor(s);$('commentForm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);s.comments=s.comments||[];s.comments.push({chapter:activeChapter,name:f.get('name')||'Leitor(a)',text:f.get('text'),date:Date.now()});await saveStory(s);reader();toast('Comentário salvo neste aparelho.')}}
-async function saveProgress(){activeStory.progress=activeChapter;await saveStory(activeStory);await refresh()}
-function shelves(){const names=['Quero ler','Lendo','Lidos'];$('shelfView').classList.remove('hidden');$('shelfView').innerHTML=`<div class="panel"><p class="eyebrow">ORGANIZE SUAS LEITURAS</p><h2>Minhas estantes</h2><p class="muted">Crie estantes e organize suas histórias do seu jeito.</p><form id="shelfForm" class="reader-controls"><input class="field" name="name" placeholder="Nome da nova estante" required><button class="primary">Criar estante</button></form><div id="shelvesList"></div></div>`;let saved=JSON.parse(localStorage.getItem('hc-shelves')||'[]');function draw(){$('shelvesList').innerHTML=[...names,...saved].map(n=>`<div class="shelf"><b>${safe(n)}</b><div class="muted">${stories.filter(s=>(s.shelf||'Quero ler')===n).map(s=>safe(s.title)).join(' · ')||'Nenhuma história nesta estante.'}</div><div class="reader-controls"><select data-shelf="${safe(n)}"><option value="">Adicionar história...</option>${stories.map(s=>`<option value="${s.id}">${safe(s.title)}</option>`).join('')}</select></div></div>`).join('');document.querySelectorAll('[data-shelf]').forEach(el=>el.onchange=async()=>{let s=stories.find(x=>x.id===el.value);if(s){s.shelf=el.dataset.shelf;await saveStory(s);await refresh();draw()}})}draw();$('shelfForm').onsubmit=e=>{e.preventDefault();let n=new FormData(e.target).get('name').trim();if(n&&!names.includes(n)&&!saved.includes(n)){saved.push(n);localStorage.setItem('hc-shelves',JSON.stringify(saved));draw();e.target.reset()}}}
-async function refresh(){stories=await allStories();render()}
-async function backup(){const data={app:'História contada',version:1,exportedAt:new Date().toISOString(),stories,shelves:JSON.parse(localStorage.getItem('hc-shelves')||'[]')};const blob=new Blob([JSON.stringify(data)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='historia-contada-backup.json';a.click();URL.revokeObjectURL(a.href);toast('Backup exportado. Guarde o arquivo em local seguro.')}
-async function restore(f){try{const data=JSON.parse(await f.text());if(!Array.isArray(data.stories))throw Error();for(const s of data.stories)await saveStory(s);if(data.shelves)localStorage.setItem('hc-shelves',JSON.stringify(data.shelves));await refresh();toast('Backup restaurado!')}catch{toast('Não foi possível ler esse backup.')}} 
-$('themeBtn').onclick=()=>{document.body.classList.toggle('dark');localStorage.setItem('hc-dark',document.body.classList.contains('dark')?'1':'0')};
-$('backupBtn').onclick=backup;$('backupFile').onchange=e=>e.target.files[0]&&restore(e.target.files[0]);
-$('backupBtn').addEventListener('contextmenu',e=>{e.preventDefault();$('backupFile').click()});
-$('homeBtn').onclick=()=>show('home');$('heroAdd').onclick=()=>show('add');
-document.querySelectorAll('.nav').forEach(n=>n.onclick=()=>{if(n.dataset.view==='add')show('add');else show(n.dataset.view)});
-$('searchInput').oninput=render;$('genreFilter').onchange=render;
-if(localStorage.getItem('hc-dark')==='1')document.body.classList.add('dark');
-openDB().then(refresh).catch(()=>toast('Seu navegador não conseguiu abrir o armazenamento local.'));
-if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+
+function fileData(f) {
+    return new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onload = () => res(r.result);
+        r.onerror = rej;
+        r.readAsDataURL(f);
+    });
+}
+
+function openReader(id) {
+    activeStory = stories.find(s => s.id === id);
+    if (!activeStory) return;
+
+    activeStory.chapters = activeStory.chapters || [];
+
+    const chapters = activeStory.chapters;
+    const published = chapters
+        .map((chapter, index) => ({ chapter, index }))
+        .filter(item => item.chapter.status !== 'draft');
+
+    const available = published.length
+        ? published
+        : chapters.map((chapter, index) => ({ chapter, index }));
+
+    const savedIndex = activeStory.progress || 0;
+
+    activeChapter = available.some(item => item.index === savedIndex)
+        ? savedIndex
+        : (available[0]?.index ?? 0);
+
+    reader();
+}
+
+function reader() {
+    const s = activeStory;
+    if (!s) return;
+
+    const chapters = s.chapters || [];
+
+    const published = chapters
+        .map((chapter, index) => ({ chapter, index }))
+        .filter(item => item.chapter.status !== 'draft');
+
+    const available = published.length
+        ? published
+        : chapters.map((chapter, index) => ({ chapter, index }));
+
+    const current = available.find(item => item.index === activeChapter);
+    const c = current?.chapter;
+
+    const position = available.findIndex(item => item.index === activeChapter);
+    const hasChapters = available.length > 0;
+
+    $('hero').classList.add('hidden');
+    $('searchArea').classList.add('hidden');
+    $('content').classList.add('hidden');
+    $('editor').classList.add('hidden');
+    $('shelfView').classList.add('hidden');
+    $('reader').classList.remove('hidden');
+
+    $('reader').innerHTML = `
+        <div class="panel">
+
+            <button class="back" id="readerBack">
+                ← Minha biblioteca
+            </button>
+
+            <div class="reader-head">
+                ${coverHTML(s, 'reader-cover')}
+
+                <div>
+                    <h1>${safe(s.title)}</h1>
+                    <p class="muted">
+                        ${safe(s.author || 'Autor desconhecido')}
+                        · ${safe(s.genre || 'Sem gênero')}
+                    </p>
+                    <p class="muted">
+                        ${available.length} capítulo(s)
+                    </p>
+                </div>
+            </div>
+
+            ${hasChapters ? `
+                <div class="reader-controls">
+
+                    <button id="prevChapter" ${position <= 0 ? 'disabled' : ''}>
+                        ← Anterior
+                    </button>
+
+                    <select id="chapterSelect">
+                        ${available.map(item => `
+                            <option
+                                value="${item.index}"
+                                ${item.index === activeChapter ? 'selected' : ''}
+                            >
+                                ${safe(item.chapter.title || 'Capítulo ' + (item.index + 1))}
+                            </option>
+                        `).join('')}
+                    </select>
+
+                    <button id="nextChapter" ${position >= available.length - 1 ? 'disabled' : ''}>
+                        Próximo →
+                    </button>
+
+                    <button id="editStory">Editar</button>
+                </div>
+
+                <div class="reader-title">
+                    ${safe(c?.title || 'Capítulo')}
+                </div>
+
+                <article class="chapter-text">${safe(c?.text || '').replace(/\n/g, '<br>')}</article>
+
+                <div class="reader-controls">
+                    <button id="bookmark">☆ Salvar marcador</button>
+
+                    <span class="muted" id="bookmarkInfo">
+                        ${s.bookmark === activeChapter ? 'Marcador salvo neste capítulo.' : ''}
+                    </span>
+                </div>
+
+                <section class="comments">
+                    <h3>Comentários do capítulo</h3>
+
+                    <div id="comments">
+                        ${(s.comments || [])
+                            .filter(x => x.chapter === activeChapter)
+                            .map(x => `
+                                <div class="comment">
+                                    <b>${safe(x.name)}</b>
+                                    <p>${safe(x.text)}</p>
+                                </div>
+                            `).join('') || '<p class="muted">Seja a primeira pessoa a comentar.</p>'}
+                    </div>
+
+                    <form id="commentForm">
+                        <input
+                            class="field"
+                            name="name"
+                            placeholder="Seu nome (opcional)"
+                        >
+
+                        <textarea
+                            name="text"
+                            placeholder="Escreva um comentário..."
+                            required
+                            style="width:100%;margin:8px 0;min-height:80px"
+                        ></textarea>
+
+                        <button class="primary">
+                            Publicar comentário
+                        </button>
+                    </form>
+                </section>
+            ` : `
+                <div class="shelf">
+                    <h2>Esta história ainda não possui capítulos.</h2>
+                    <p class="muted">
+                        Adicione capítulos para começar a leitura.
+                    </p>
+                    <button class="primary" id="editStory">
+                        Adicionar capítulos
+                    </button>
+                </div>
+            `}
+
+        </div>
+    `;
+
+    $('readerBack').onclick = () => show('library');
+
+    if (!hasChapters) {
+        $('editStory').onclick = () => editor(s);
+        return;
+    }
+
+    $('chapterSelect').onchange = async e => {
+        activeChapter = Number(e.target.value);
+        await saveProgress();
+        reader();
+    };
+
+    $('prevChapter').onclick = async () => {
+        if (position > 0) {
+            activeChapter = available[position - 1].index;
+            await saveProgress();
+            reader();
+        }
+    };
+
+    $('nextChapter').onclick = async () => {
+        if (position < available.length - 1) {
+            activeChapter = available[position + 1].index;
+            await saveProgress();
+            reader();
+        }
+    };
+
+    $('bookmark').onclick = async () => {
+        s.bookmark = activeChapter;
+        await saveStory(s);
+        $('bookmarkInfo').textContent = 'Marcador salvo neste capítulo.';
+        toast('Marcador salvo!');
+    };
+
+    $('editStory').onclick = () => editor(s);
+
+    $('commentForm').onsubmit = async e => {
+        e.preventDefault();
+
+        const f = new FormData(e.target);
+        const text = String(f.get('text') || '').trim();
+
+        if (!text) return;
+
+        s.comments = s.comments || [];
+
+        s.comments.push({
+            chapter: activeChapter,
+            name: String(f.get('name') || '').trim() || 'Leitor(a)',
+            text,
+            date: Date.now()
+        });
+
+        await saveStory(s);
+        reader();
+        toast('Comentário salvo neste aparelho.');
+    };
+}
+
+async function saveProgress() {
+    if (!activeStory) return;
+
+    activeStory.progress = activeChapter;
+
+    await saveStory(activeStory);
+
+    const index = stories.findIndex(s => s.id === activeStory.id);
+
+    if (index !== -1) {
+        stories[index] = activeStory;
+    }
+
+    await refresh();
+}
+
+function shelves() {
+    const names = ['Quero ler', 'Lendo', 'Lidos'];
+
+    $('shelfView').classList.remove('hidden');
+
+    $('shelfView').innerHTML = `
+        <div class="panel">
+            <p class="eyebrow">ORGANIZE SUAS LEITURAS</p>
+            <h2>Minhas estantes</h2>
+
+            <p class="muted">
+                Crie estantes e organize suas histórias do seu jeito.
+            </p>
+
+            <form id="shelfForm" class="reader-controls">
+                <input
+                    class="field"
+                    name="name"
+                    placeholder="Nome da nova estante"
+                    required
+                >
+
+                <button class="primary">Criar estante</button>
+            </form>
+
+            <div id="shelvesList"></div>
+        </div>
+    `;
+
+    let saved = JSON.parse(localStorage.getItem('hc-shelves') || '[]');
+
+    function draw() {
+        $('shelvesList').innerHTML = [...names, ...saved].map(n => `
+            <div class="shelf">
+                <b>${safe(n)}</b>
+
+                <div class="muted">
+                    ${
+                        stories
+                            .filter(s => (s.shelf || 'Quero ler') === n)
+                            .map(s => safe(s.title))
+                            .join(' · ') || 'Nenhuma história nesta estante.'
+                    }
+                </div>
+
+                <div class="reader-controls">
+                    <select data-shelf="${safe(n)}">
+                        <option value="">Adicionar história...</option>
+
+                        ${stories.map(s => `
+                            <option value="${safe(s.id)}">
+                                ${safe(s.title)}
+                            </option>
+                        `).join('')}
+                    </select>
+                </div>
+            </div>
+        `).join('');
+
+        document.querySelectorAll('[data-shelf]').forEach(el => {
+            el.onchange = async () => {
+                const story = stories.find(s => s.id === el.value);
+                if (!story) return;
+
+                story.shelf = el.dataset.shelf;
+
+                await saveStory(story);
+                await refresh();
+                draw();
+
+                toast('História adicionada à estante!');
+            };
+        });
+    }
+
+    draw();
+
+    $('shelfForm').onsubmit = e => {
+        e.preventDefault();
+
+        const input = new FormData(e.target);
+        const name = String(input.get('name') || '').trim();
+
+        if (!name) return;
+
+        const exists = [...names, ...saved].some(
+            n => n.toLowerCase() === name.toLowerCase()
+        );
+
+        if (exists) {
+            toast('Essa estante já existe.');
+            return;
+        }
+
+        saved.push(name);
+
+        localStorage.setItem('hc-shelves', JSON.stringify(saved));
+
+        draw();
+        e.target.reset();
+
+        toast('Nova estante criada!');
+    };
+}
+
+async function refresh() {
+    stories = await allStories();
+    render();
+}
+
+async function backup() {
+    const data = {
+        app: 'História Contada',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        stories,
+        shelves: JSON.parse(localStorage.getItem('hc-shelves') || '[]')
+    };
+
+    const blob = new Blob(
+        [JSON.stringify(data, null, 2)],
+        { type: 'application/json' }
+    );
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+
+    a.href = url;
+    a.download = 'historia-contada-backup.json';
+
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    toast('Backup exportado. Guarde o arquivo em local seguro.');
+}
+
+async function restore(f) {
+    try {
+        const data = JSON.parse(await f.text());
+
+        if (!Array.isArray(data.stories)) {
+            throw Error('Backup inválido');
+        }
+
+        for (const s of data.stories) {
+            await saveStory(s);
+        }
+
+        if (Array.isArray(data.shelves)) {
+            localStorage.setItem(
+                'hc-shelves',
+                JSON.stringify(data.shelves)
+            );
+        }
+
+        await refresh();
+        toast('Backup restaurado!');
+
+    } catch (error) {
+        console.error(error);
+        toast('Não foi possível ler esse backup.');
+    }
+}
+
+$('themeBtn').onclick = () => {
+    document.body.classList.toggle('dark');
+
+    localStorage.setItem(
+        'hc-dark',
+        document.body.classList.contains('dark') ? '1' : '0'
+    );
+};
+
+$('backupBtn').onclick = backup;
+
+$('backupFile').onchange = e => {
+    if (e.target.files[0]) {
+        restore(e.target.files[0]);
+        e.target.value = '';
+    }
+};
+
+$('backupBtn').addEventListener('contextmenu', e => {
+    e.preventDefault();
+    $('backupFile').click();
+});
+
+$('homeBtn').onclick = () => show('home');
+$('heroAdd').onclick = () => show('add');
+
+document.querySelectorAll('.nav').forEach(n => {
+    n.onclick = () => {
+        if (n.dataset.view === 'add') {
+            show('add');
+        } else {
+            show(n.dataset.view);
+        }
+    };
+});
+
+$('searchInput').oninput = render;
+$('genreFilter').onchange = render;
+
+if (localStorage.getItem('hc-dark') === '1') {
+    document.body.classList.add('dark');
+}
 
 /* ==========================================
    HISTÓRIA CONTADA — SISTEMA DE CONTAS
-   Primeira versão: cadastro e login local
+   Cadastro, login e sessão local
 ========================================== */
 
 const HC_USERS = 'hc-users';
 const HC_SESSION = 'hc-session';
 
-let hcCurrentUser = JSON.parse(localStorage.getItem(HC_SESSION) || 'null');
+let hcCurrentUser = null;
 let hcAuthMode = 'welcome';
+
+/* ---------- DADOS DAS CONTAS ---------- */
 
 function hcGetUsers() {
     try {
-        return JSON.parse(localStorage.getItem(HC_USERS) || '[]');
+        const users = JSON.parse(localStorage.getItem(HC_USERS) || '[]');
+        return Array.isArray(users) ? users : [];
     } catch {
         return [];
     }
@@ -641,20 +1020,48 @@ function hcSaveUsers(users) {
     localStorage.setItem(HC_USERS, JSON.stringify(users));
 }
 
-function hcHashPassword(password) {
-    if (!crypto.subtle) {
+function hcLoadSession() {
+    try {
+        const session = JSON.parse(localStorage.getItem(HC_SESSION) || 'null');
+
+        if (!session || !session.id) return null;
+
+        const user = hcGetUsers().find(u => u.id === session.id);
+
+        if (!user) {
+            localStorage.removeItem(HC_SESSION);
+            return null;
+        }
+
+        return {
+            id: user.id,
+            username: user.username,
+            email: user.email
+        };
+    } catch {
+        localStorage.removeItem(HC_SESSION);
+        return null;
+    }
+}
+
+/* ---------- SENHA ---------- */
+
+async function hcHashPassword(password) {
+    if (!window.crypto?.subtle) {
         throw new Error('A autenticação exige HTTPS ou localhost.');
     }
 
-    return crypto.subtle.digest(
+    const hash = await crypto.subtle.digest(
         'SHA-256',
         new TextEncoder().encode(password)
-    ).then(hash =>
-        Array.from(new Uint8Array(hash))
-            .map(b => b.toString(16).padStart(2, '0'))
-            .join('')
     );
+
+    return Array.from(new Uint8Array(hash))
+        .map(b => b.toString(16).padStart(2, '0'))
+        .join('');
 }
+
+/* ---------- ESTILOS ---------- */
 
 function hcAuthStyles() {
     if ($('hcAuthStyles')) return;
@@ -663,47 +1070,62 @@ function hcAuthStyles() {
     style.id = 'hcAuthStyles';
 
     style.textContent = `
+    :root {
+        --hc-primary: #8052b8;
+        --hc-primary-dark: #60358f;
+        --hc-primary-light: #a77bd4;
+        --hc-lavender: #eee5f8;
+        --hc-lilac: #d9c5ef;
+    }
+
     .hc-auth-overlay {
         position: fixed;
         inset: 0;
         z-index: 99999;
-        background: rgba(0,0,0,.62);
+        background: rgba(28, 15, 40, .72);
         display: flex;
         justify-content: center;
         align-items: center;
         padding: 18px;
         overflow-y: auto;
         font-family: Arial, sans-serif;
+        box-sizing: border-box;
     }
 
     .hc-auth-modal {
         background: #fff;
-        color: #252525;
+        color: #352642;
         width: 100%;
-        max-width: 760px;
-        min-height: 420px;
-        border-radius: 12px;
+        max-width: 780px;
+        min-height: 440px;
+        border-radius: 18px;
         overflow: hidden;
         display: grid;
         grid-template-columns: 1fr 1fr;
         position: relative;
-        box-shadow: 0 15px 60px rgba(0,0,0,.25);
+        box-shadow: 0 18px 65px rgba(0,0,0,.3);
     }
 
     .hc-auth-left {
-        padding: 35px;
+        padding: 38px;
         display: flex;
         flex-direction: column;
         justify-content: center;
+        min-width: 0;
     }
 
     .hc-auth-right {
-        background: #fff0dc;
+        background: linear-gradient(145deg, #8052b8, #60358f);
+        color: white;
         padding: 30px;
         display: flex;
         flex-direction: column;
         justify-content: center;
         text-align: center;
+    }
+
+    .hc-auth-right p {
+        color: #f2eafa;
     }
 
     .hc-auth-right .hc-illustration {
@@ -712,14 +1134,14 @@ function hcAuthStyles() {
     }
 
     .hc-auth-modal h2 {
-        font-size: 24px;
-        line-height: 1.3;
-        margin: 0 0 22px;
+        font-size: 25px;
+        line-height: 1.35;
+        margin: 0 0 18px;
     }
 
     .hc-auth-modal p {
         line-height: 1.5;
-        color: #666;
+        color: #887b96;
     }
 
     .hc-auth-close {
@@ -728,51 +1150,61 @@ function hcAuthStyles() {
         top: 12px;
         border: none;
         background: transparent;
-        font-size: 25px;
+        font-size: 27px;
         cursor: pointer;
         z-index: 2;
+        color: #60358f;
     }
 
     .hc-auth-button {
         width: 100%;
-        min-height: 43px;
-        margin: 6px 0;
-        border: 1px solid #333;
-        border-radius: 24px;
+        min-height: 45px;
+        margin: 7px 0;
+        border: 1px solid #d9c5ef;
+        border-radius: 25px;
         background: white;
-        color: #222;
+        color: #60358f;
         cursor: pointer;
         font-weight: bold;
         font-size: 14px;
+        transition: .2s;
     }
 
     .hc-auth-button.primary {
-        background: #ff7043;
-        border-color: #ff7043;
+        background: #8052b8;
+        border-color: #8052b8;
         color: white;
     }
 
     .hc-auth-button:hover {
         opacity: .85;
+        transform: translateY(-1px);
     }
 
     .hc-auth-field {
         width: 100%;
         box-sizing: border-box;
-        height: 48px;
+        height: 47px;
         padding: 12px;
-        border: 1px solid #ccc;
-        border-radius: 5px;
-        margin: 7px 0 16px;
+        border: 1px solid #e6d9f1;
+        border-radius: 8px;
+        margin: 7px 0 14px;
         font-size: 15px;
         background: white;
-        color: #222;
+        color: #352642;
+        outline: none;
+    }
+
+    .hc-auth-field:focus {
+        border-color: #8052b8;
+        box-shadow: 0 0 0 3px rgba(128,82,184,.12);
     }
 
     .hc-auth-label {
         font-weight: bold;
         display: block;
-        margin-top: 10px;
+        margin-top: 9px;
+        color: #60358f;
     }
 
     .hc-auth-row {
@@ -782,16 +1214,17 @@ function hcAuthStyles() {
     }
 
     .hc-auth-link {
-        color: #e65e3d;
+        color: #8052b8;
         cursor: pointer;
         text-decoration: underline;
         background: none;
         border: none;
         margin-top: 12px;
+        padding: 5px;
     }
 
     .hc-auth-error {
-        color: #c62828;
+        color: #c75c75;
         font-size: 13px;
         min-height: 20px;
         margin: 4px 0;
@@ -811,17 +1244,47 @@ function hcAuthStyles() {
         border: none;
         border-radius: 30px;
         padding: 12px 18px;
-        background: #ff7043;
+        background: #8052b8;
         color: white;
         cursor: pointer;
         font-weight: bold;
-        box-shadow: 0 3px 12px #0002;
+        box-shadow: 0 3px 15px rgba(60,30,90,.25);
+    }
+
+    .hc-account-button:hover {
+        background: #60358f;
+    }
+
+    body.dark .hc-auth-modal {
+        background: #292131;
+        color: #fff;
+    }
+
+    body.dark .hc-auth-modal p {
+        color: #c9bad8;
+    }
+
+    body.dark .hc-auth-field {
+        background: #382e43;
+        color: white;
+        border-color: #59476b;
+    }
+
+    body.dark .hc-auth-label {
+        color: #d9c5ef;
+    }
+
+    body.dark .hc-auth-button:not(.primary) {
+        background: #382e43;
+        color: white;
+        border-color: #59476b;
     }
 
     @media(max-width:600px) {
         .hc-auth-modal {
             grid-template-columns: 1fr;
             max-width: 430px;
+            min-height: auto;
         }
 
         .hc-auth-right {
@@ -829,30 +1292,24 @@ function hcAuthStyles() {
         }
 
         .hc-auth-left {
-            padding: 28px 22px;
+            padding: 35px 22px;
         }
-    }
 
-    body.dark .hc-auth-modal {
-        background: #252525;
-        color: #fff;
-    }
+        .hc-auth-modal h2 {
+            font-size: 22px;
+        }
 
-    body.dark .hc-auth-field {
-        background: #333;
-        color: white;
-        border-color: #555;
-    }
-
-    body.dark .hc-auth-button:not(.primary) {
-        background: #333;
-        color: white;
-        border-color: #777;
+        .hc-account-button {
+            right: 12px;
+            bottom: 12px;
+        }
     }
     `;
 
     document.head.appendChild(style);
 }
+
+/* ---------- JANELA DE AUTENTICAÇÃO ---------- */
 
 function hcCreateAuthModal() {
     hcAuthStyles();
@@ -865,45 +1322,74 @@ function hcCreateAuthModal() {
     overlay.style.display = 'none';
 
     overlay.innerHTML = `
-    <div class="hc-auth-modal">
-        <button class="hc-auth-close" id="hcAuthClose">×</button>
-        <div class="hc-auth-left" id="hcAuthContent"></div>
+        <div class="hc-auth-modal">
 
-        <div class="hc-auth-right">
-            <div class="hc-illustration">📖✨</div>
-            <h2>Histórias que merecem ser contadas.</h2>
-            <p>
-                Descubra novos mundos, acompanhe suas leituras
-                e construa sua própria biblioteca.
-            </p>
-            <p>♡ Sua próxima história começa aqui.</p>
+            <button class="hc-auth-close" id="hcAuthClose">
+                ×
+            </button>
+
+            <div class="hc-auth-left" id="hcAuthContent"></div>
+
+            <div class="hc-auth-right">
+                <div class="hc-illustration">📖✨</div>
+
+                <h2>Histórias que merecem ser contadas.</h2>
+
+                <p>
+                    Descubra novos mundos, acompanhe suas leituras
+                    e construa sua própria biblioteca.
+                </p>
+
+                <p>♡ Sua próxima história começa aqui.</p>
+            </div>
+
         </div>
-    </div>`;
+    `;
 
     document.body.appendChild(overlay);
 
     $('hcAuthClose').onclick = hcCloseAuth;
+
+    overlay.addEventListener('click', e => {
+        if (e.target === overlay) hcCloseAuth();
+    });
+
     hcRenderAuth();
 }
 
 function hcOpenAuth(mode = 'welcome') {
     hcCreateAuthModal();
+
     hcAuthMode = mode;
     hcRenderAuth();
+
     $('hcAuthOverlay').style.display = 'flex';
 }
 
 function hcCloseAuth() {
-    $('hcAuthOverlay').style.display = 'none';
+    const overlay = $('hcAuthOverlay');
+
+    if (overlay) {
+        overlay.style.display = 'none';
+    }
 }
+
+/* ---------- TELAS ---------- */
 
 function hcRenderAuth() {
     const content = $('hcAuthContent');
+    if (!content) return;
 
     if (hcAuthMode === 'welcome') {
         content.innerHTML = `
-            <h2>Crie sua conta para ter uma experiência completa no História Contada</h2>
-            <p>Leia, descubra e organize suas histórias favoritas.</p>
+            <h2>
+                Crie sua conta para ter uma experiência completa
+                no História Contada
+            </h2>
+
+            <p>
+                Leia, descubra e organize suas histórias favoritas.
+            </p>
 
             <button class="hc-auth-button primary" id="hcGoRegister">
                 Criar conta com e-mail
@@ -918,7 +1404,7 @@ function hcRenderAuth() {
             </button>
 
             <p style="font-size:12px">
-                Ao continuar, você poderá acessar sua biblioteca local.
+                Você também pode utilizar o aplicativo sem criar uma conta.
             </p>
         `;
 
@@ -937,60 +1423,100 @@ function hcRenderAuth() {
 
     if (hcAuthMode === 'register') {
         content.innerHTML = `
-            <button class="hc-auth-link" id="hcBack">← Voltar às opções</button>
+            <button class="hc-auth-link" id="hcBack">
+                ← Voltar às opções
+            </button>
+
             <h2>Criar sua conta</h2>
 
             <form id="hcRegisterForm" class="hc-auth-form">
 
                 <label class="hc-auth-label">E-mail</label>
-                <input class="hc-auth-field" type="email"
-                    name="email" placeholder="Insira o E-mail" required>
+
+                <input
+                    class="hc-auth-field"
+                    type="email"
+                    name="email"
+                    placeholder="Insira seu e-mail"
+                    maxlength="254"
+                    required
+                >
 
                 <label class="hc-auth-label">Nome de usuário</label>
-                <input class="hc-auth-field" type="text"
-                    name="username" placeholder="Insira o nome de usuário"
-                    minlength="3" maxlength="24" required>
+
+                <input
+                    class="hc-auth-field"
+                    type="text"
+                    name="username"
+                    placeholder="Escolha seu nome de usuário"
+                    minlength="3"
+                    maxlength="24"
+                    pattern="[A-Za-z0-9_]+"
+                    title="Use apenas letras, números e underline."
+                    required
+                >
 
                 <label class="hc-auth-label">Aniversário</label>
+
                 <div class="hc-auth-row">
+
                     <select class="hc-auth-field" name="month" required>
                         <option value="">Mês</option>
-                        ${Array.from({length:12},(_,i)=>
+
+                        ${Array.from({length:12},(_,i) =>
                             `<option value="${i+1}">${i+1}</option>`
                         ).join('')}
                     </select>
 
                     <select class="hc-auth-field" name="day" required>
                         <option value="">Dia</option>
-                        ${Array.from({length:31},(_,i)=>
+
+                        ${Array.from({length:31},(_,i) =>
                             `<option value="${i+1}">${i+1}</option>`
                         ).join('')}
                     </select>
 
                     <select class="hc-auth-field" name="year" required>
                         <option value="">Ano</option>
-                        ${Array.from({length:100},(_,i)=>{
-                            const y = new Date().getFullYear()-i;
+
+                        ${Array.from({length:100},(_,i) => {
+                            const y = new Date().getFullYear() - i;
                             return `<option value="${y}">${y}</option>`;
                         }).join('')}
                     </select>
+
                 </div>
 
                 <label class="hc-auth-label">Senha</label>
-                <input class="hc-auth-field" type="password"
-                    name="password" placeholder="Crie uma senha"
-                    minlength="8" required>
+
+                <input
+                    class="hc-auth-field"
+                    type="password"
+                    name="password"
+                    placeholder="Crie uma senha"
+                    minlength="8"
+                    autocomplete="new-password"
+                    required
+                >
 
                 <label class="hc-auth-label">Confirmar senha</label>
-                <input class="hc-auth-field" type="password"
-                    name="confirm" placeholder="Digite novamente"
-                    minlength="8" required>
+
+                <input
+                    class="hc-auth-field"
+                    type="password"
+                    name="confirm"
+                    placeholder="Digite novamente"
+                    minlength="8"
+                    autocomplete="new-password"
+                    required
+                >
 
                 <div class="hc-auth-error" id="hcRegisterError"></div>
 
                 <button class="hc-auth-button primary" type="submit">
                     Criar minha conta
                 </button>
+
             </form>
         `;
 
@@ -1004,23 +1530,42 @@ function hcRenderAuth() {
 
     if (hcAuthMode === 'login') {
         content.innerHTML = `
-            <button class="hc-auth-link" id="hcBack">← Voltar</button>
+            <button class="hc-auth-link" id="hcBack">
+                ← Voltar
+            </button>
+
             <h2>Bem-vindo de volta!</h2>
 
             <form id="hcLoginForm" class="hc-auth-form">
+
                 <label class="hc-auth-label">E-mail</label>
-                <input class="hc-auth-field" type="email"
-                    name="email" placeholder="Seu e-mail" required>
+
+                <input
+                    class="hc-auth-field"
+                    type="email"
+                    name="email"
+                    placeholder="Seu e-mail"
+                    autocomplete="email"
+                    required
+                >
 
                 <label class="hc-auth-label">Senha</label>
-                <input class="hc-auth-field" type="password"
-                    name="password" placeholder="Sua senha" required>
+
+                <input
+                    class="hc-auth-field"
+                    type="password"
+                    name="password"
+                    placeholder="Sua senha"
+                    autocomplete="current-password"
+                    required
+                >
 
                 <div class="hc-auth-error" id="hcLoginError"></div>
 
                 <button class="hc-auth-button primary" type="submit">
                     Entrar
                 </button>
+
             </form>
 
             <button class="hc-auth-link" id="hcRegisterLink">
@@ -1042,31 +1587,45 @@ function hcRenderAuth() {
     }
 }
 
+/* ---------- CADASTRO ---------- */
+
 async function hcRegister(e) {
     e.preventDefault();
 
     const fd = new FormData(e.target);
 
-    const email = fd.get('email').trim().toLowerCase();
-    const username = fd.get('username').trim();
+    const email = String(fd.get('email') || '').trim().toLowerCase();
+    const username = String(fd.get('username') || '').trim();
     const month = Number(fd.get('month'));
     const day = Number(fd.get('day'));
     const year = Number(fd.get('year'));
-    const password = fd.get('password');
-    const confirm = fd.get('confirm');
+    const password = String(fd.get('password') || '');
+    const confirm = String(fd.get('confirm') || '');
 
     const error = $('hcRegisterError');
     error.textContent = '';
 
     const users = hcGetUsers();
 
-    if (users.some(u => u.email === email)) {
+    if (!email || !username) {
+        error.textContent = 'Preencha todos os campos.';
+        return;
+    }
+
+    if (users.some(u => u.email.toLowerCase() === email)) {
         error.textContent = 'Este e-mail já possui uma conta.';
         return;
     }
 
-    if (users.some(u => u.username.toLowerCase() === username.toLowerCase())) {
+    if (users.some(
+        u => u.username.toLowerCase() === username.toLowerCase()
+    )) {
         error.textContent = 'Este nome de usuário já está em uso.';
+        return;
+    }
+
+    if (password.length < 8) {
+        error.textContent = 'A senha precisa ter pelo menos 8 caracteres.';
         return;
     }
 
@@ -1078,6 +1637,7 @@ async function hcRegister(e) {
     const birthday = new Date(year, month - 1, day);
 
     if (
+        !month || !day || !year ||
         birthday.getFullYear() !== year ||
         birthday.getMonth() !== month - 1 ||
         birthday.getDate() !== day ||
@@ -1103,24 +1663,32 @@ async function hcRegister(e) {
         hcLoginUser(user);
 
         toast('Conta criada com sucesso!');
+
     } catch (err) {
-        error.textContent = err.message || 'Não foi possível criar a conta.';
+        error.textContent = err.message ||
+            'Não foi possível criar sua conta.';
     }
 }
+
+/* ---------- LOGIN ---------- */
 
 async function hcLogin(e) {
     e.preventDefault();
 
     const fd = new FormData(e.target);
-    const email = fd.get('email').trim().toLowerCase();
-    const password = fd.get('password');
+
+    const email = String(fd.get('email') || '').trim().toLowerCase();
+    const password = String(fd.get('password') || '');
 
     const error = $('hcLoginError');
+    error.textContent = '';
 
     try {
         const hash = await hcHashPassword(password);
+
         const user = hcGetUsers().find(
-            u => u.email === email && u.passwordHash === hash
+            u => u.email.toLowerCase() === email &&
+                 u.passwordHash === hash
         );
 
         if (!user) {
@@ -1129,11 +1697,16 @@ async function hcLogin(e) {
         }
 
         hcLoginUser(user);
+
         toast('Login realizado com sucesso!');
+
     } catch (err) {
-        error.textContent = err.message || 'Não foi possível entrar.';
+        error.textContent = err.message ||
+            'Não foi possível entrar.';
     }
 }
+
+/* ---------- SESSÃO ---------- */
 
 function hcLoginUser(user) {
     hcCurrentUser = {
@@ -1142,7 +1715,12 @@ function hcLoginUser(user) {
         email: user.email
     };
 
-    localStorage.setItem(HC_SESSION, JSON.stringify(hcCurrentUser));
+    localStorage.setItem(
+        HC_SESSION,
+        JSON.stringify(hcCurrentUser)
+    );
+
+    localStorage.setItem('hc-auth-visited', '1');
 
     hcCloseAuth();
     hcUpdateAccountButton();
@@ -1152,11 +1730,14 @@ function hcLogout() {
     if (!confirm('Deseja realmente sair da sua conta?')) return;
 
     hcCurrentUser = null;
+
     localStorage.removeItem(HC_SESSION);
 
     hcUpdateAccountButton();
     hcOpenAuth('welcome');
 }
+
+/* ---------- BOTÃO DA CONTA ---------- */
 
 function hcUpdateAccountButton() {
     let button = $('hcAccountButton');
@@ -1165,35 +1746,42 @@ function hcUpdateAccountButton() {
         button = document.createElement('button');
         button.id = 'hcAccountButton';
         button.className = 'hc-account-button';
+
         document.body.appendChild(button);
     }
 
     if (hcCurrentUser) {
         button.textContent = '👤 ' + hcCurrentUser.username;
+
         button.onclick = () => {
-            if (confirm(
+            const leave = confirm(
                 'Conta: ' + hcCurrentUser.username +
-                '\\nE-mail: ' + hcCurrentUser.email +
-                '\\n\\nDeseja sair?'
-            )) hcLogout();
+                '\nE-mail: ' + hcCurrentUser.email +
+                '\n\nDeseja sair da sua conta?'
+            );
+
+            if (leave) hcLogout();
         };
+
     } else {
         button.textContent = '👤 Entrar';
+
         button.onclick = () => hcOpenAuth('welcome');
     }
 }
 
+/* ---------- INICIALIZAÇÃO ---------- */
+
 function hcInitAuth() {
+    hcCurrentUser = hcLoadSession();
+
     hcCreateAuthModal();
     hcUpdateAccountButton();
 
-    // Mostra a tela inicial de cadastro somente no primeiro acesso.
     if (!localStorage.getItem('hc-auth-visited')) {
         localStorage.setItem('hc-auth-visited', '1');
         hcOpenAuth('welcome');
     }
 }
 
-// Inicializa depois que o restante do aplicativo foi carregado.
 hcInitAuth();
-
